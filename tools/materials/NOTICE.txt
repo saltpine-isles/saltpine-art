@@ -1,0 +1,5 @@
+Required Notice: Copyright 2026 Mechanacor3 (https://github.com/saltpine-isles)
+
+These programs paint the patterns in art/workshop/ and belong to the art part of Saltpine Isles. They are licensed
+under the PolyForm Noncommercial License 1.0.0, in LICENSE.md beside this file and at
+https://polyformproject.org/licenses/noncommercial/1.0.0
