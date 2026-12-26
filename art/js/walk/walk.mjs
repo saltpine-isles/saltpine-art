@@ -5,7 +5,7 @@
 // Others out walking at the same time are seen, and see you (crowd.mjs).
 //   town.mjs  what is solid and how high the land lies · scene3d.mjs  the drawing · people.mjs  people · folk3d.mjs  props
 import * as R from '../../../js/world/rules.mjs'
-import {patch,unruns} from '../../../js/world/sync.mjs'
+import {patch,unruns,Maps} from '../../../js/world/sync.mjs'
 import {Life} from '../../../js/board/life.mjs'
 import {Solid,loadSkins} from '../models/stage.mjs'
 import {ask,listen,asset} from '../../../js/host/link.mjs'
@@ -40,10 +40,11 @@ let stream,base=null,expect=-1,shelfAt=null,peopleAt=null
 function connect(){stream?.close();base=null;stream=listen('events?walk='+self_);stream.onmessage=receive;stream.addEventListener('walk',meet);stream.onopen=()=>told={}}
 // The sea grew and everything has moved on its board: the page builds the town again and sets one down on the same spot
 const seaAt=w=>[R.seaOf(w).m,...R.originOf(w)].join()
+const maps=new Maps
 function receive(e){
  const m=JSON.parse(e.data)
- if(m.full){if(s&&seaAt(s)!=seaAt(m.full))return location.reload();R.fit(m.full);W=R.W;H=R.H;base=m.full;base.t=unruns(base.t);base.isle=unruns(base.isle)}else if(!base||m.seq!==expect)return connect();else base=patch(base,m.ops)
- expect=m.seq+1;const {t,isle,...rest}=base,a=structuredClone(rest);a.isle=isle.slice();a.t=t.join('');a.seen=t.map(c=>c!='?')
+ if(m.full){if(s&&seaAt(s)!=seaAt(m.full))return location.reload();R.fit(m.full);W=R.W;H=R.H;base=m.full;base.t=unruns(base.t);base.isle=unruns(base.isle);maps.touched()}else if(!base||m.seq!==expect)return connect();else{base=patch(base,m.ops);maps.touched(m.ops)}
+ expect=m.seq+1;const {t,isle,...rest}=base,a=Object.assign(structuredClone(rest),maps.take(base))
  const other=!s||s.id!==a.id,old=s;s=a;R.christen(s);if(!other&&here&&!document.hidden&&!away)for(const [n,o] of changes(old,s,me,i=>{const [x,y]=xy(i);return heard(x+.5,y+.5,16)}))play(n,o)
  if(other){whose();if(town)here=false}
  if(s.designs!=shelfAt){shelfAt=s.designs;ask('designs').then(r=>r.json()).then(l=>{shelf.clear();for(const h of l)try{shelf.set(h.id,{...h,design:clean(h.design)})}catch{}stand(s.looks,shelf)}).catch(()=>shelfAt=null)}

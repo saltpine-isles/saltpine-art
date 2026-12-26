@@ -3,6 +3,7 @@
 // into the engine first.
 import {unlocked,standing,spirits,cultures,join,advance,act,canBuild,derive,side,xy,W,H,N,buildings,size,levels,quality,migrate,goods,trades,callings,settleIn,newLook} from '../site/js/world/rules.mjs'
 import {fresh} from './testworld.mjs' // always the same chart; worlds that people start are drawn: `drawn`
+import {patch} from '../site/js/world/sync.mjs'
 import {pics,frame} from '../site/art/js/board/pixelset.mjs'
 import {themes} from '../site/art/js/board/art.mjs'
 import {Model,table,ink} from '../site/art/js/models/pixel.mjs'

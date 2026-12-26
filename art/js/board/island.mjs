@@ -537,15 +537,15 @@ function stoneFace(a,style){
  g.fillStyle=grad;g.fillRect(0,0,cv.width,cv.height)
  cache.set(style,cv);return cv
 }
-let ranged=null,rangeN=-1,rangeMark='',runs=new Map(),inRun=new Set()
+let ranged=null,rangeN=-1,rangeMark='',rangeT='',loose=[],runs=new Map(),inRun=new Set()
 function mountains(s){
  const n=Object.keys(art).length;if(ranged===s&&rangeN==n)return
  // the rock itself changes seldom: only a new coast, quarry or road sets the peaks out again
- const mark=s.t+(s.was?1:0)+Object.keys(s.b).filter(a=>s.t[a]=='^').join()+(s.from?.[0]??0)
- ranged=s;if(rangeN==n&&mark==rangeMark)return
- rangeN=n;rangeMark=mark;runs=new Map();inRun=new Set()
+ const mark=(s.was?1:0)+Object.keys(s.b).filter(a=>s.t[a]=='^').join()+(s.from?.[0]??0)
+ ranged=s;if(rangeN==n&&mark==rangeMark&&rangeT===s.t)return
+ rangeN=n;rangeMark=mark;rangeT=s.t;runs=new Map();inRun=new Set()
  const D=derive(s),free=i=>i>=0&&s.t[i]=='^'&&D.occ[i]<0&&!s.roads[i]&&!inRun.has(i)
- const rockAll=[];for(let i=0;i<N;i++)if(s.t[i]=='^')rockAll.push(i)
+ const rockAll=[],ores=[];for(let i=0;i<N;i++){const g=s.t[i];if(g=='^')rockAll.push(i);else if(g=='*')ores.push(i)}
  const block=(i,w,h)=>{const [x,y]=xy(i);if(x+w>W||y+h>H)return null;const a=[];for(let v=0;v<h;v++)for(let u=0;u<w;u++){const j=i+v*W+u;if(!free(j))return null;a.push(j)}return a}
  const lay=(id,w,h,tall)=>{
  if(!art[id])return
@@ -565,6 +565,7 @@ function mountains(s){
  if(id&&art[id])r.id=id
  }
  lay('mountain-3',3,1,.62);lay('mountain-3',1,3,.62);lay('mountain-2',2,1,.66);lay('mountain-2',1,2,.66)
+ loose=[...rockAll.filter(i=>!inRun.has(i)),...ores] // rock by itself, no part of a mountain
  // Narrow ridges, plain peaks and knolls borrow the nearest summit's palette.
  foothills.clear()
  const dist=new Map()
@@ -596,7 +597,7 @@ function rise3(s,look){
  if(!model_())return
  const all=N<=160*160 // on a larger map mountains are painted as they come into sight, not the whole world's at once
  for(const [a,r] of runs){const n=idOf(summit3(s,...xy(a),r.w,r.h,all));for(const i of r.tiles)look[i]+=n}
- const D=derive(s) /* not prep_: a page opened on the Flat board has none here */;for(let i=0;i<N;i++)if((s.t[i]=='*'||s.t[i]=='^'&&!inRun.has(i))&&D.occ[i]<0&&!s.roads[i])look[i]+=idOf(summit3(s,...xy(i),1,1,all))
+ const D=derive(s) /* not prep_: a page opened on the Flat board has none here */;for(const i of loose)if(D.occ[i]<0&&!s.roads[i])look[i]+=idOf(summit3(s,...xy(i),1,1,all))
 }
 // how many pictures there are besides those of models, which the pieces know by name
 let stillN=0,artN=-1,stillAt=-1,frames=0

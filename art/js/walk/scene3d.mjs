@@ -106,8 +106,9 @@ const PFS=common+`in float A;in vec3 P,C;out vec4 o;void main(){vec2 v=gl_PointC
 
 // what the land's painter must know of every tile, as bits; rock: which are mountain
 export function traits(s,occ,rock,fields=[]){
- const I=new Uint16Array(W*H),snow=k=>s.isles[k]?.kind=='Mountainous',fire=k=>s.isles[k]?.kind=='Volcanic'
- for(let i=0;i<W*H;i++)I[i]=(s.roads[i]&&s.t[i]!='='?1:0)|(occ[i]>=0?16:0)|(s.t[i]=='T'&&occ[i]<0&&!s.roads[i]?8:0)|(rock[i]?32:0)|(s.t[i]=='*'?64:0)|(fire(s.isle[i])?128:0)|(snow(s.isle[i])?256:0)
+ const I=new Uint16Array(W*H),T=s.t,kind=s.isles.map(L=>L.kind=='Volcanic'?128:L.kind=='Mountainous'?256:0) // the whole sea is gone through here: roads, few and slow to ask for, afterwards
+ for(let i=0;i<W*H;i++){const g=T[i],k=s.isle[i],built=occ[i]>=0;I[i]=(built?16:g=='T'?8:0)|(rock[i]?32:0)|(g=='*'?64:0)|(k>=0?kind[k]:0)}
+ for(const i in s.roads)if(s.roads[i])I[i]=I[i]&~8|(T[i]!='='?1:0)
  // where a road runs to from its middle, the same ways as on the board: along the road, onto bridges, to one door of
  // each building, and a stub under that building's yard
  const {arms,stubs}=doorways(s)
