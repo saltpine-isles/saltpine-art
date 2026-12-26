@@ -2,7 +2,7 @@
 // The island seen from the side: ground, coast, woods, mountains, buildings, ships and people, in every style but the two
 // charts. It enters itself in view.mjs, which keeps the camera, the marks and the labels.
 // Pictures from art.mjs replace what is drawn here by hand when they exist.
-import {at as at_,originOf,gradeAt,driven,grove as groveAt,treeAt,W,H,N,xy,near,side,buildings,size,derive,GROW} from '../../../js/world/rules.mjs'
+import {at as at_,homeNo,originOf,gradeAt,driven,grove as groveAt,treeAt,W,H,N,xy,near,side,buildings,size,derive,GROW} from '../../../js/world/rules.mjs'
 import {art,byId,modelled,wantStyle,coming,quality,figure,rehearse,summit,mill,awaited,sharper,little} from './art.mjs'
 import {SAILS} from '../models/bases.mjs'
 import {modelOf as modelIn,sideOf as sideIn,turnOf,moreOf,peopleOf,armsOf,landings} from '../../../js/world/town.mjs'
@@ -21,6 +21,8 @@ let c
 let S=null,pinned=null
 const grove=i=>pinned??(S&&S.isle[i]>=0?groveAt(S,i):0)
 const noise=i=>Math.abs(Math.sin(i*23.762)*762.898)%1
+// the real tile's number counted from home, for noise: the same from every side and on every board
+const own_=i=>i>=0&&i<N&&Number.isInteger(i)?homeNo(S?.from?S.from[i]:i):i
 function p(fill,...a){c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.closePath();c.fillStyle=fill;c.fill()}
 function pp(fill,pts){c.beginPath();for(const [x,y] of pts)c.lineTo(x,y);c.closePath();c.fillStyle=fill;c.fill()}
 function oval(f,x,y,w,h){c.fillStyle=f;c.beginPath();c.ellipse(x,y,Math.abs(w),Math.abs(h),0,0,7);c.fill()}
@@ -343,7 +345,7 @@ function pier(o,i,t,id,ghost){
  const near_=across?r:r,edge=[iso(q0,near_),iso(q1,near_)]
  pp('#5b4128',[up(edge[0],z),up(edge[1],z),up(edge[1],z-3),up(edge[0],z-3)])
  {const a=iso(q1*(s0>0?1:0)+q0*(s0>0?0:1),-r),b=iso(q1*(s0>0?1:0)+q0*(s0>0?0:1),r);pp('#6b4d30',[up(a,z),up(b,z),up(b,z-3),up(a,z-3)])}
- for(let k=0;k<13;k++){const a=q0+(q1-q0)*k/13,b=q0+(q1-q0)*(k+.88)/13;pp(['#a98256','#9b7449','#b28c60','#8f6a42'][Math.floor(noise(i+k*7)*4)],quad(a,b,-r,r,z))}
+ for(let k=0;k<13;k++){const a=q0+(q1-q0)*k/13,b=q0+(q1-q0)*(k+.88)/13;pp(['#a98256','#9b7449','#b28c60','#8f6a42'][Math.floor(noise(own_(i)+k*7)*4)],quad(a,b,-r,r,z))}
  // a rack of drying fish, a barrel and a moored rowing boat
  const [ax,ay]=iso(.45,-r*.7),[bx,by]=iso(.8,-r*.7);line('#6d5034',2,ax,ay-z,ax,ay-z-15);line('#6d5034',2,bx,by-z,bx,by-z-15);line('#6d5034',1.6,ax,ay-z-14,bx,by-z-14)
  for(let k=1;k<5;k++){const x=ax+(bx-ax)*k/5,y=ay+(by-ay)*k/5-z-10;oval('#b9c9cc',x,y,1.3,3.6)}
@@ -367,13 +369,13 @@ function pier(o,i,t,id,ghost){
 const inset=o=>{const n=o.n||o,d=buildings[n],[w,h]=d.size;return n=='house'||n=='stonehouse'?[.56,.73,.84][o.tier||0]+(o.lv>1&&o.tier==1?.05:0):d.site=='land'&&w*h>1?.9:1}
 // one tile of painted meadow, the same for a tile wherever it is drawn, so grass laid over the edge
 // of a building's paving continues the ground around it exactly
-const grassOf=i=>'grass-'+(1+Math.floor(noise(i*3.1)*3))
+const grassOf=i=>'grass-'+(1+Math.floor(noise(own_(i)*3.1)*3))
 function meadow(i){
  const a=art[grassOf(i)]
  // Match the board's 2:1 plane even when the painted diamonds differ in height.
  // A one-pixel overlap keeps tile seams closed.
  tile('#9eaf43',0,41)
- c.save();if(noise(i*7.7)>.5)c.scale(-1,1)
+ c.save();if(noise(own_(i)*7.7)>.5)c.scale(-1,1)
  c.drawImage(a.img,-41,-20.5,82,41);c.restore()
 }
 // The meadow creeping over the two front edges of a building's paving: the plot's own grass tiles,
@@ -400,7 +402,7 @@ function verge(s,D,a,w,h){
  const run=(len,at,on)=>{
  for(let j=0;j<len*46;j++){
  const q=j/46,cell=Math.min(len-1,Math.floor(q));if(!on[cell])continue
- const r1=noise(a*1.7+j*2.31+len),r2=noise(a*.9+j*5.17+7),wave=.5+.5*Math.sin(q*7+a)*Math.sin(q*17.3+a*2)
+ const r1=noise(own_(a)*1.7+j*2.31+len),r2=noise(own_(a)*.9+j*5.17+7),wave=.5+.5*Math.sin(q*7+a)*Math.sin(q*17.3+a*2)
  const [px,py]=iso(...at(-len/2+q,-r1*r1*(.03+.1*wave)+.02)),r=1.2+r2*3
  const f=g.createRadialGradient(px,py,0,px,py,r);f.addColorStop(0,'rgba(0,0,0,.95)');f.addColorStop(.55,'rgba(0,0,0,.7)');f.addColorStop(1,'rgba(0,0,0,0)')
  g.fillStyle=f;g.beginPath();g.arc(px,py,r,0,7);g.fill()
@@ -419,16 +421,16 @@ const shoreProps=()=>shoreIds.filter(id=>art[id])
 // trunk foot, ships heeling about their waterline, and wakes kept between frames
 let clock=0
 const wakes=new M.Wakes()
-const sway=i=>{if(quality.style=='simple')return;const [x,y]=xy(((i%N)+N)%N);c.transform(1,0,-M.lean(x,y,clock,noise(i)),1,0,0)}
+const sway=i=>{if(quality.style=='simple')return;const [x,y]=xy(((i%N)+N)%N);c.transform(1,0,-M.lean(x,y,clock,noise(own_(i))),1,0,0)}
 const rock=(seed,moving)=>{if(quality.style=='simple')return;c.translate(0,8);c.rotate(M.roll(clock,seed,moving));c.translate(0,-8)}
 // smoke: working workshops with a hearth, and some lived-in houses, from the sprite's highest point
 const hearths=new Set(['bakery','smelter','toolsmith','refinery','artisan','glassworks','distillery'])
-const smoky=(o,i)=>hearths.has(o.n)?(o.st?.startsWith('Working')?1:0):o.n=='house'&&o.pop>0&&noise(i*5.3)>.45?.55:0
+const smoky=(o,i)=>hearths.has(o.n)?(o.st?.startsWith('Working')?1:0):o.n=='house'&&o.pop>0&&noise(own_(i)*5.3)>.45?.55:0
 function pine(x,y,z,i){
  at(x,y,z,()=>{
  sway(i)
  oval('#193b364f',4,0,13,4);line('#663f26',4,0,0,0,-19)
- const a=noise(i)>.48?['#174a40','#297054','#5c9657','#94b85d']:['#123e3b','#245e50','#39865d','#76a95f']
+ const a=noise(own_(i))>.48?['#174a40','#297054','#5c9657','#94b85d']:['#123e3b','#245e50','#39865d','#76a95f']
  for(let k=0;k<3;k++){const y=-6-k*10,r=13-2*k;p(a[0],0,y-22,r,y,2,y+4,-r,y);p(a[1],0,y-22,4,y+2,-r,y);p(a[2],0,y-22,-3,y-3,-8,y-1,-r,y);p(a[3],0,y-22,-4,y-9,-8,y-8)}
  })
 }
@@ -448,16 +450,16 @@ function shadeOf(a,k){
 function tree(x,y,z,i,kind,young=false){
  if(model_()){
   // (sizes differ less than those of the painted trees, to keep their grain like that of the houses)
-  const q=S?.q||0,a=little('tree-'+kind+(young?'-young':''),Math.floor(noise(i*5.1)*99),kind=='windpine'?q:Math.floor(noise(i*4.7)*4))
-  if(a)return at(x,y+1,young?z/.62:1+(z-1)*.6,()=>{oval('#24392540',2,0,9,3.6);sway(i);c.drawImage(shadeOf(a,Math.floor(noise(i*8.3)*4)),-a.ax*a.k,-a.ay*a.k,a.w*a.k,a.h*a.k)})
+  const q=S?.q||0,a=little('tree-'+kind+(young?'-young':''),Math.floor(noise(own_(i)*5.1)*99),kind=='windpine'?q:Math.floor(noise(own_(i)*4.7)*4))
+  if(a)return at(x,y+1,young?z/.62:1+(z-1)*.6,()=>{oval('#24392540',2,0,9,3.6);sway(i);c.drawImage(shadeOf(a,Math.floor(noise(own_(i)*8.3)*4)),-a.ax*a.k,-a.ay*a.k,a.w*a.k,a.h*a.k)})
  }
  if(art['tree-'+kind]?.px){const q=1.25,g=art['tree-'+kind];c.save();c.translate(Math.round(x/q)*q,Math.round(y/q)*q);pix(g.at(treeSize(z)));c.restore();return}
- const base='tree-'+kind,id=art[base+'-b']&&noise(i*5.1)<.5?base+'-b':base,a=art[id]
+ const base='tree-'+kind,id=art[base+'-b']&&noise(own_(i)*5.1)<.5?base+'-b':base,a=art[id]
  if(a)return at(x,y,z,()=>{
  sway(i);const dw=U*2*byId[id].fit,dh=dw*a.h/a.w
  // wind-bent pines all lean one way; the rest are mirrored at random
- if(kind!='windpine'&&noise(i*4.7)>.5)c.scale(-1,1)
- c.drawImage(shadeOf(a,Math.floor(noise(i*8.3)*4)),-dw/2,4-dh,dw,dh)
+ if(kind!='windpine'&&noise(own_(i)*4.7)>.5)c.scale(-1,1)
+ c.drawImage(shadeOf(a,Math.floor(noise(own_(i)*8.3)*4)),-dw/2,4-dh,dw,dh)
  })
  const k={pine:0,windpine:0,oak:1,orchard:1,birch:2,palm:2}[kind]
  if(!k)return pine(x,y,z,i)
@@ -485,30 +487,30 @@ function wood(i,s,pig=null){
  if(young!=null){
  // planted saplings, in rows, growing toward a small tree
  const z=.24+.38*Math.max(0,Math.min(1,(s.tick-young)/GROW)),k=treeAt(s,i)
- for(const [x,y,e] of [[0,-9,0],[-17,1,1],[17,1,2],[0,11,3]]){oval('#6b4a2c66',x,y+3,5,2.4);tree(x,y+3,z*(.9+noise(i+e*7)*.25),i+e*W,k,true)}
+ for(const [x,y,e] of [[0,-9,0],[-17,1,1],[17,1,2],[0,11,3]]){oval('#6b4a2c66',x,y+3,5,2.4);tree(x,y+3,z*(.9+noise(own_(i)+e*7)*.25),i+e*W,k,true)}
  return
  }
  const kind=treeAt(s,i),h=habit[kind],[x,y]=xy(i)
  // depth in the wood: how many of the eight tiles around are forest too
  let deep=0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++)if((u||v)&&x+u>=0&&x+u<W&&y+v>=0&&y+v<H&&s.t[i+u+v*W]=='T')deep++
- const f=deep/8,n=Math.max(1,Math.round(h.n[0]+(h.n[1]-h.n[0])*(f*.8+noise(i*3.7)*.45-.1)))
+ const f=deep/8,n=Math.max(1,Math.round(h.n[0]+(h.n[1]-h.n[0])*(f*.8+noise(own_(i)*3.7)*.45-.1)))
  const rooting=pig==null?1e9:grazeY(i,pig);let out=pig==null
  const root=()=>{if(!out){out=true;graze('pig',i,pig)}}
- if(kind=='orchard'){if(rooting<3)root();tree(0,3,h.z[0]+(h.z[1]-h.z[0])*noise(i),i,kind);return root()}
+ if(kind=='orchard'){if(rooting<3)root();tree(0,3,h.z[0]+(h.z[1]-h.z[0])*noise(own_(i)),i,kind);return root()}
  // old trees stand in patches: a slow swell across the island, taller in the depths
  const old=.5+.5*Math.sin(x*.9+Math.sin(y*.7)*1.6)*Math.cos(y*.8-x*.23)
  const spots=[]
  for(let k=0;k<n;k++){
  // spread round the tile from a random start, so tiles do not repeat one arrangement
- const a=noise(i*1.9)*6.28+k*6.28/n+noise(i+k*31)*1.1,r=n==1?noise(i*6.1)*10:10+noise(i*2.3+k*17)*9
- const size=k==0?.55+.45*old:noise(i*5.9+k*13)*.75
+ const a=noise(own_(i)*1.9)*6.28+k*6.28/n+noise(own_(i)+k*31)*1.1,r=n==1?noise(own_(i)*6.1)*10:10+noise(own_(i)*2.3+k*17)*9
+ const size=k==0?.55+.45*old:noise(own_(i)*5.9+k*13)*.75
  spots.push([Math.cos(a)*r*1.35,Math.sin(a)*r*.62+3,(h.z[0]+(h.z[1]-h.z[0])*size)*(.86+.14*f),i+k*W])
  }
  spots.sort((p,q)=>p[1]-q[1])
  for(const [a,b,z,j] of spots){if(b>rooting)root();tree(a,b,z,j,kind)}
  root()
  if(s.isles[s.isle[i]]?.kind==='Volcanic'){
- const seed=s.from?.[i]??i,prop=noise(seed*8.2)<.35?'volcanic-trunk':'volcanic-scrub'
+ const seed=own_(i),prop=noise(seed*8.2)<.35?'volcanic-trunk':'volcanic-scrub'
  if(art[prop]&&noise(seed*3.2)<.65)at(noise(seed*13)>.5?13:-13,8,1,()=>small(prop,Math.floor(noise(seed*4.1)*2),anySide(i))||sprite(prop,1,1,noise(seed*4.1)>.5))
  }
 }
@@ -558,7 +560,7 @@ function mountains(s){
  const divide=i=>{if(!s.isles[s.isle[i]]?.four)return false;let y=false;const [a,b]=xy(i);for(let v=-5;v<8&&!y;v++)for(let u=-5;u<8&&!y;u++)if(a+u>=0&&a+u<W&&b+v>=0&&b+v<H){const j=s.isle[i+v*W+u];y=j>=0&&j!=s.isle[i]&&!!s.isles[j]?.four}return y}
  const lit=new Set()
  for(const [i,r] of runs){
- const isle=s.isle[i],kind=s.isles[isle]?.kind,q=noise((s.was?s.was[i]:i)*2.9),big=r.w>3
+ const isle=s.isle[i],kind=s.isles[isle]?.kind,q=noise(own_(i)*2.9),big=r.w>3
  const id=kind=='Volcanic'?(lit.has(isle)?null:(lit.add(isle),'rock-fire')):kind=='Mountainous'?(big||r.w>2&&q<.35?'rock-snow':null):kind=='Four corners'?(divide(i)?'rock-snow':'rock-green'):kind=='Great'?(r.w>4||big&&q<.4?'rock-snow':q>.62?'rock-green':null):q>.5?'rock-green':null
  if(id&&art[id])r.id=id
  }
@@ -602,10 +604,10 @@ function stillArt(){return stillArt_()+coming.little}
 function stillArt_(){if(stillAt===frames)return stillN;stillAt=frames;const l=Object.keys(art);if(l.length!=artN){artN=l.length;stillN=l.filter(k=>!solid_(k)).length}return stillN}
 function ridge(i,s,scale=1,ore=false){
  // a lone rock tile is a knoll, not a peak; ore keeps its height a little, to be found
- if(art[ore?'ore':'rock']&&s)return sprite(ore?'ore':'rock',1,1,noise(i)>.5,{stone:ore?null:foothills.get(i),tall:ore?.74:.56+noise(i*2.7)*.12})
+ if(art[ore?'ore':'rock']&&s)return sprite(ore?'ore':'rock',1,1,noise(own_(i))>.5,{stone:ore?null:foothills.get(i),tall:ore?.74:.56+noise(own_(i)*2.7)*.12})
  at(0,0,scale,()=>{
  const links=s?near(i).filter(j=>j!=i&&'^*'.includes(s.t[j])):[]
- const h=20+links.length*9+noise(i)*10
+ const h=20+links.length*9+noise(own_(i))*10
  oval('#324b4355',4,2,31,11)
  for(const j of links){const dx=(j-i==1||j-i==-W)?40:-40,dy=j>i?20:-20;p('#737f78',-18,-3,0,-21,dx,dy-18,dx,dy+4,10,8)}
  p('#52626b',-35,0,-18,-h*.48,0,-h,17,-h*.51,34,2,3,13)
@@ -613,7 +615,7 @@ function ridge(i,s,scale=1,ore=false){
  p('#c5c8b2',-35,0,0,-h,-18,-12)
  p('#707e82',0,-h,17,-h*.51,28,0,12,-8)
  if(!ore)p('#f9f4dc',-13,-h*.63,0,-h,12,-h*.65,4,-h*.73,0,-h*.58,-4,-h*.74)
- else for(let k=0;k<6;k++){const a=noise(i+k*3),b=noise(i*3+k);oval(k%2?'#c4562a':'#e08a3a',(a-.5)*40,-b*h*.8,3,2)}
+ else for(let k=0;k<6;k++){const a=noise(own_(i)+k*3),b=noise(own_(i)*3+k);oval(k%2?'#c4562a':'#e08a3a',(a-.5)*40,-b*h*.8,3,2)}
  stone(-14,8,.48);stone(19,5,.54)
  })
 }
@@ -670,7 +672,7 @@ function road(i,s,also){
  oval(color,0,0,r,r/2)
  for(const j of links){const dx=j-i==1||j-i==-W?1:-1,dy=j>i?1:-1,l=21;p(color,-dx*r,dy*r/2,dx*r,-dy*r/2,dx*(l+r),dy*(l-r)/2,dx*(l-r),dy*(l+r)/2)}
  }
- for(let j=0;j<4;j++)oval('#b88751',noise(i+j)*12-6,noise(i-j)*5-2,1.4,.65)
+ for(let j=0;j<4;j++)oval('#b88751',noise(own_(i)+j)*12-6,noise(own_(i)-j)*5-2,1.4,.65)
 }
 // A pasture's fence, a piece to each side of a tile: 0 and 1 the far sides, 2 and 3 the near ones. It lies with the
 // ground, but a far piece with a house, a wood or rock right behind it is a thing of its own (stillObjects): it rises
@@ -693,9 +695,9 @@ function field(crop,i,t){
  for(let k=0;k<4;k++)if(fenced(i,k)&&!stands(i,k))fence(k)
  return
  }
- if(small('field-'+crop,Math.floor(noise((S?.from?.[i]??i)*3.7)*3),S?.q||0)||sprite('field-'+crop,1,1,false))return
+ if(small('field-'+crop,Math.floor(noise(own_(i)*3.7)*3),S?.q||0)||sprite('field-'+crop,1,1,false))return
  if(crop=='none')return tile('#d9ec7a66',0,U)
- if(crop=='apple'){tile('#b9c95a30',0,U);return tree(0,4,.62+.1*noise(i),i,'orchard')} // a tree to a tile, on the meadow
+ if(crop=='apple'){tile('#b9c95a30',0,U);return tree(0,4,.62+.1*noise(own_(i)),i,'orchard')} // a tree to a tile, on the meadow
  const col={grain:['#c9a640','#e8cc6a'],cotton:['#5e8a3e','#f6f2e8'],cane:['#3f7a32','#7ab84a']}[crop]
  tile(col[0],0,U*.92)
  for(let k=-3;k<=3;k++){
@@ -706,16 +708,16 @@ function field(crop,i,t){
  }
 }
 // one grazing animal, ambling about its tile (sheet art may replace it: art.mjs, sheep and goats)
-const grazeY=(i,t)=>Math.cos((t*.09+noise(i)*40)*.77+noise(i*7)*9)*5.5 // how far down its tile it is
+const grazeY=(i,t)=>Math.cos((t*.09+noise(own_(i))*40)*.77+noise(own_(i)*7)*9)*5.5 // how far down its tile it is
 // a little thing of the modelled style (little.mjs) with its foot here, or false: the painted or drawn one it is, then
 function small(id,v,k,z=1){const a=model_()&&little(id,v,k);if(!a)return false;if(z==1)pix(a);else at(0,0,z,()=>pix(a));return true}
 // a side for a thing that may lie any way round: its own, whichever way the camera looks
-const anySide=i=>(Math.floor(noise((S?.from?.[i]??i)*4.9)*4)+(S?.q||0))%4
+const anySide=i=>(Math.floor(noise(own_(i)*4.9)*4)+(S?.q||0))%4
 function graze(kind,i,t){
- const a=t*.09+noise(i)*40,x=Math.sin(a)*14+(noise(i*3)-.5)*8,y=grazeY(i,t),left=Math.cos(a)<0,eat=Math.sin(t*.6+i)>-.2,step=Math.sin(t*3+i)*(eat?0:1.2)
+ const a=t*.09+noise(own_(i))*40,x=Math.sin(a)*14+(noise(own_(i)*3)-.5)*8,y=grazeY(i,t),left=Math.cos(a)<0,eat=Math.sin(t*.6+i)>-.2,step=Math.sin(t*3+i)*(eat?0:1.2)
  at(x,y,.92,()=>{
  // Follow the tangent of the animal's path, accounting for the board's half-height y axis.
- const dx=14*Math.cos(a),dy=-2*5.5*.77*Math.sin(a*.77+noise(i*7)*9)
+ const dx=14*Math.cos(a),dy=-2*5.5*.77*Math.sin(a*.77+noise(own_(i)*7)*9)
  const heading=(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8
  if(small('beast-'+kind,eat?1:0,(4.5-heading/2)%4)){return}
  const id=kind+'-'+headings[heading],frame=art[id]
@@ -728,7 +730,7 @@ function graze(kind,i,t){
  }
  if(left)c.scale(-1,1)
  if(kind=='cow'||kind=='pig')return beast(kind,i,step,eat)
- const goat=kind=='goat',body=goat?(noise(i*9)>.5?'#a98562':'#d9cdb8'):'#f1ead8',leg=goat?'#5a4634':'#3a332e'
+ const goat=kind=='goat',body=goat?(noise(own_(i)*9)>.5?'#a98562':'#d9cdb8'):'#f1ead8',leg=goat?'#5a4634':'#3a332e'
  oval('#1d352c44',1,1,9,3)
  for(const [u,q] of [[-5,step],[-2,-step],[3,step],[6,-step]])line(leg,1.5,u,-5,u+q,0)
  oval(shade(goat&&body=='#a98562'?'#a98562':'#d8cfba',.88),0,-7.4,goat?7.5:8,goat?3.9:5);oval(body,0,-8.4,goat?7.2:7.6,goat?3.3:4.2)
@@ -739,7 +741,7 @@ function graze(kind,i,t){
 }
 // cattle and pigs, drawn: side on, head to the right
 function beast(kind,i,step,eat){
- const k=noise(i*9)
+ const k=noise(own_(i)*9)
  if(kind=='pig'){
  c.scale(.95,.95);oval('#1d352c44',1,1,9,3)
  const body=k>.7?'#7a5546':k>.4?'#e9a99a':'#f0b9a8',dark=shade(body,.82)
@@ -765,7 +767,7 @@ function sty(s,D,a,ww,hh,F,objs,pigs){
  const [ax,ay]=xy(a);let n=0
  for(let v=-1;v<=hh&&n<5;v++)for(let u=-1;u<=ww&&n<5;u++){
  if(u>=0&&u<ww&&v>=0&&v<hh)continue
- const x=ax+u,y=ay+v,i=y*W+x;if(x<0||y<0||x>=W||y>=H||!'.T'.includes(s.t[i])||s.young?.[i]!=null||D.occ[i]>=0||s.roads[i]||prep_.crop.has(i)||noise(i*4.3)>.62)continue
+ const x=ax+u,y=ay+v,i=y*W+x;if(x<0||y<0||x>=W||y>=H||!'.T'.includes(s.t[i])||s.young?.[i]!=null||D.occ[i]>=0||s.roads[i]||prep_.crop.has(i)||noise(own_(i)*4.3)>.62)continue
  const [px,py]=F.pos(x,y);n++
  if(s.t[i]=='T')pigs.add(i);else objs.push({d:x+y+.05,b:[x,y,x+1,y+1],x:px,y:py,fn:()=>graze('pig',i,F.t)})
  }
@@ -780,7 +782,7 @@ function ashore(L,ghost){c.save();if(ghost)c.globalAlpha*=.62;if(simple_())pix(p
 function rivers(s,F,list){
  const run=list.filter(e=>e.g=='=');if(!run.length)return
  if(simple_()){for(const {i,x,y} of run)at(x,y,F.z,()=>pix(pixel('px-river',armsOf(i,side(i).filter(j=>'=~?'.includes(s.t[j]))))));return}
- const real=i=>s.from?s.from[i]:i,wide=(a,b)=>(noise(Math.min(real(a),real(b))*3.3+Math.max(real(a),real(b))*.7)-.5)*.42
+ const real=i=>s.from?s.from[i]:i,wide=(a,b)=>(noise(Math.min(own_(a),own_(b))*3.3+Math.max(own_(a),own_(b))*.7)-.5)*.42
  const arms=run.map(({i,x,y})=>{
  const out=[],up_=side(i).filter(j=>s.t[j]=='='),sea=side(i).filter(j=>s.t[j]=='~')
  // only the last tile of a stream opens to the sea, on one side: straight on if it can
@@ -798,7 +800,7 @@ function rivers(s,F,list){
  c.save();c.translate(x,y);c.scale(F.z,F.z);c.transform(U,U/2,-U,U/2,0,0);c.lineWidth=width
  c.beginPath()
  // the middle of the tile, pulled a little aside; two arms run straight through as one curve
- const m=[(noise(real(i)*1.9)-.5)*.16,(noise(real(i)*2.7)-.5)*.16],E=out.map(([a,b,sea])=>sea?[a*mouth,b*mouth]:[a,b])
+ const m=[(noise(own_(i)*1.9)-.5)*.16,(noise(own_(i)*2.7)-.5)*.16],E=out.map(([a,b,sea])=>sea?[a*mouth,b*mouth]:[a,b])
  if(E.length==2){c.moveTo(...E[0]);c.quadraticCurveTo(...m,...E[1])}
  else for(const e of E){c.moveTo(...m);c.lineTo(...e)}
  if(E.length<2){c.moveTo(...m);c.arc(...m,.06,0,7)}
@@ -835,7 +837,7 @@ function bridge(i,s,also){
  for(const e of [8,4.5]){c.strokeStyle='#8a6238';c.lineWidth=1.7;c.beginPath();for(let k=0;k<=8;k++)c.lineTo(...on_(-.48+.96*k/8,r,e));c.stroke()}
  }
  rail(-R)
- for(let k=0;k<11;k++){const a=-.5+k/11,b=-.5+(k+.9)/11;pp(['#a98256','#9b7449','#b28c60','#94693f'][Math.floor(noise(i+k*7)*4)],[on_(a,-R),on_(b,-R),on_(b,R),on_(a,R)])}
+ for(let k=0;k<11;k++){const a=-.5+k/11,b=-.5+(k+.9)/11;pp(['#a98256','#9b7449','#b28c60','#94693f'][Math.floor(noise(own_(i)+k*7)*4)],[on_(a,-R),on_(b,-R),on_(b,R),on_(a,R)])}
  c.strokeStyle='#5b4128';c.lineWidth=2.4;c.beginPath();for(let k=0;k<=8;k++)c.lineTo(...on_(-.5+k/8,R,-1.5));c.stroke()
  rail(R)
  }
@@ -844,7 +846,7 @@ function bridge(i,s,also){
 function wall(a,ww,hh){
  const run=(x0,y0,x1,y1)=>{
  const n=Math.round(Math.hypot(x1-x0,y1-y0)*6)
- for(let k=0;k<=n;k++){const f=k/n,[x,y]=P(x0+(x1-x0)*f,y0+(y1-y0)*f),r=noise(a+k*3.7);oval(['#8d918a','#a3a79c','#7b807a','#b5b6a8'][Math.floor(r*4)],x,y-2.5-r*1.4,4.2,3);oval('#c9cabb55',x-1,y-4.4-r*1.4,2.2,1)}
+ for(let k=0;k<=n;k++){const f=k/n,[x,y]=P(x0+(x1-x0)*f,y0+(y1-y0)*f),r=noise(own_(a)+k*3.7);oval(['#8d918a','#a3a79c','#7b807a','#b5b6a8'][Math.floor(r*4)],x,y-2.5-r*1.4,4.2,3);oval('#c9cabb55',x-1,y-4.4-r*1.4,2.2,1)}
  }
  const X=ww/2-.1,Y=hh/2-.1
  run(-X,Y*.9,-X,-Y);run(-X,-Y,X*.9,-Y)
@@ -1012,12 +1014,12 @@ function stillGround(s,F,list){
  for(const q of list)if(q.g=='~')deep[depth_(s,q.i)].push(q)
  const shore=list.filter(q=>q.g!='~'&&q.g!='?'&&near(q.i).some(j=>s.t[j]=='~')) // water runs under the banks
  deep.forEach((l,d)=>{if(d==2)l=l.concat(shore);if(!l.length)return;c.fillStyle=seas[d];c.beginPath();for(const {x,y} of l){const a=41*z,Y=y+SEA*z;c.moveTo(x,Y-a/2);c.lineTo(x+a,Y);c.lineTo(x,Y+a/2);c.lineTo(x-a,Y)}c.fill()})
- if(!far)deep.forEach((l,d)=>{for(const {x,y,i} of l)at(x,y,z,()=>{c.translate(0,SEA);pix(pixel('px-sea',d*2+(noise(i)>.5)))})})
+ if(!far)deep.forEach((l,d)=>{for(const {x,y,i} of l)at(x,y,z,()=>{c.translate(0,SEA);pix(pixel('px-sea',d*2+(noise(own_(i))>.5)))})})
  if(far){c.fillStyle='#8bb854';c.beginPath()
  for(const {x,y,g} of list)if(g!='~'&&g!='?'){const a=41*z;c.moveTo(x,y-a/2);c.lineTo(x+a,y);c.lineTo(x,y+a/2);c.lineTo(x-a,y)}
  c.fill()}
  // (all the grass first: a tile's own hangs a little over the one behind it, and would cover the end of its road)
- if(!far)for(const {x,y,g,i} of list)if(g!='~'&&g!='?')at(x,y,z,()=>{tile('#8bb854',0,41);pix(pixel('px-grass',Math.floor(noise(i)*4)))})
+ if(!far)for(const {x,y,g,i} of list)if(g!='~'&&g!='?')at(x,y,z,()=>{tile('#8bb854',0,41);pix(pixel('px-grass',Math.floor(noise(own_(i))*4)))})
  for(const {x,y,i} of list)if(barren(s,D,i)){if(!far)at(x,y,z,()=>scree(s,D,i));else{const a=41*z;c.fillStyle='#8d918b';c.beginPath();c.moveTo(x,y-a/2);c.lineTo(x+a,y);c.lineTo(x,y+a/2);c.lineTo(x-a,y);c.fill()}}
  for(const {x,y,g,i} of list)if(g!='~'&&g!='?'&&(crop.has(i)||s.roads[i]||prep_.stubs.has(i)))at(x,y,z,()=>{
  if(crop.has(i))field(crop.get(i),i,F.t)
@@ -1040,13 +1042,13 @@ function stillGround(s,F,list){
  // beach props (art.mjs shore-*) on about one open coastal tile in four, out on the sand beyond its edge
  const props=shoreProps(),q=F.turn
  if(props.length)for(const {x,y,g,i} of list){
- if(g!='.'||D.occ[i]>=0||s.roads[i]||crop.has(i)||noise(i*13.7)>.16||near(i).some(j=>D.occ[j]>=0||s.t[j]=='='||landings(s).has(j)))continue
+ if(g!='.'||D.occ[i]>=0||s.roads[i]||crop.has(i)||noise(own_(i)*13.7)>.16||near(i).some(j=>D.occ[j]>=0||s.t[j]=='='||landings(s).has(j)))continue
  let dx=0,dy=0;for(const j of side(i))if(s.t[j]=='~'){const [a,b]=xy(j),[p0,q0]=xy(i);dx+=a-p0;dy+=b-q0}
  if(!dx&&!dy)continue
- const n=Math.hypot(dx,dy),id=props[Math.floor(noise(i*5.1)*props.length)],a=art[id],dw=U*2*(byId[id].fit||.3),dh=dw*a.h/a.w
+ const n=Math.hypot(dx,dy),id=props[Math.floor(noise(own_(i)*5.1)*props.length)],a=art[id],dw=U*2*(byId[id].fit||.3),dh=dw*a.h/a.w
  // the shoreline is known in real tiles: ask there
  const [tx,ty]=unspin(q,...xy(i)),[ux,uy]=spinDir((4-q)%4,dx/n,dy/n),out=T.beach(W,H,tx,ty,ux,uy);if(out==null)continue
- at(x+z*U*(dx-dy)/n*out,y+z*U*(dx+dy)/n*out/2,z,()=>{if(small(id,Math.floor(noise(i*9.1)*6),anySide(i)))return;c.save();if(noise(i*9.1)>.5)c.scale(-1,1);c.drawImage(a.img,-dw/2,4-dh,dw,dh);c.restore()})
+ at(x+z*U*(dx-dy)/n*out,y+z*U*(dx+dy)/n*out/2,z,()=>{if(small(id,Math.floor(noise(own_(i)*9.1)*6),anySide(i)))return;c.save();if(noise(own_(i)*9.1)>.5)c.scale(-1,1);c.drawImage(a.img,-dw/2,4-dh,dw,dh);c.restore()})
  }
 }
 const SEA=5,seas=['#1d5681','#2c86a3','#55b6b7'] // board units from the meadow down to the water in the simple style, and its paints
@@ -1055,6 +1057,7 @@ const inPicture=(s,i)=>s.t[i]!='?'||T.hazy(s,i,W,H)
 // The meadow. Every tile ends in the same green, so that no seam shows; lighter and darker swells, tufts and a few
 // flowers lie well inside it.
 function plain(i){
+ i=own_(i)
  tile('#97c05b',0,41)
  for(let j=0;j<3;j++){
   const u=(noise(i*2.3+j*41)-.5)*.5,w=(noise(i*7.9+j*17)-.5)*.5,x=(u-w)*41,y=(u+w)*20.5,r=15+noise(i+j*29)*7,dark=noise(i*3.3+j*7)>.55
@@ -1079,10 +1082,10 @@ function barren(s,D,i){
 function pebble(f,x,y,r){if(!simple_())return oval(f,x,y,r,r*.55);const d=v=>Math.round(v/1.4)*1.4;c.fillStyle=f;c.fillRect(d(x-r),d(y),d(r*2),1.4);c.fillRect(d(x-r)+1.4,d(y)-1.4,d(r*2)-2.8,1.4)}
 function scree(s,D,i){
  const [x,y]=xy(i),open=[[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>{const j=at_(x+a,y+b);return j>=0&&!'^*'.includes(s.t[j])}),e=k=>open[k]?.44:.52 // +x, +y, −x, −y
- const Q=(a,b)=>[(a-b)*U,(a+b)*U/2],sh=['#8d918b','#94978f','#888c88'][Math.floor(noise(i*3.1)*3)]
+ const Q=(a,b)=>[(a-b)*U,(a+b)*U/2],sh=['#8d918b','#94978f','#888c88'][Math.floor(noise(own_(i)*3.1)*3)]
  c.fillStyle=sh;c.beginPath();for(const [a,b] of [[-e(2),-e(3)],[e(0),-e(3)],[e(0),e(1)],[-e(2),e(1)]])c.lineTo(...Q(a,b));c.closePath();c.fill()
- for(let j=0;j<7;j++){const a=noise(i+j*83)-.5,b=noise(i*10+j)-.5,[X,Y]=Q(a*.9,b*.9),r=2+noise(i*7+j)*4;pebble('#5f656166',X+1,Y+1.4,r);pebble(j%2?'#a9aca4':'#7c817d',X,Y,r)}
- open.forEach((o,k)=>{if(o)for(let j=0;j<4;j++){const t=noise(i*5+j*7+k)-.5,d=.4+noise(i*9+j+k*3)*.13,[X,Y]=k==0?Q(d,t):k==1?Q(t,d):k==2?Q(-d,t):Q(t,-d),r=1.8+noise(i+j*3+k*11)*3.4;pebble(j%2?'#9a9d95':'#848984',X,Y,r)}})
+ for(let j=0;j<7;j++){const a=noise(own_(i)+j*83)-.5,b=noise(own_(i)*10+j)-.5,[X,Y]=Q(a*.9,b*.9),r=2+noise(own_(i)*7+j)*4;pebble('#5f656166',X+1,Y+1.4,r);pebble(j%2?'#a9aca4':'#7c817d',X,Y,r)}
+ open.forEach((o,k)=>{if(o)for(let j=0;j<4;j++){const t=noise(own_(i)*5+j*7+k)-.5,d=.4+noise(own_(i)*9+j+k*3)*.13,[X,Y]=k==0?Q(d,t):k==1?Q(t,d):k==2?Q(-d,t):Q(t,-d),r=1.8+noise(own_(i)+j*3+k*11)*3.4;pebble(j%2?'#9a9d95':'#848984',X,Y,r)}})
 }
 const veils=new Map() // mountains that are see-through just now
 // woods, mountains, animals, bridges and buildings as sortable objects
@@ -1096,12 +1099,12 @@ function stillObjects(s,F,list,{reached=new Map(),ring=-1,still=false}={}){
  if(g=='T')objs.push({d:tx+ty,b:[tx,ty,tx+1,ty+1],x,y,fn:()=>wood(i,s,pigs.has(i)?t:null)})
  else if(g=='*'||g=='^'&&!inRun.has(i)){const top=summit3(s,tx,ty,1,1);if(top!==null)objs.push({d:tx+ty,b:[tx,ty,tx+1,ty+1],x,y,fn:()=>top?pix(top):ridge(i,s,1,g=='*')})}
  const kind=herds[crop.get(i)];if(kind)for(const k of [0,1])if(fenced(i,k)&&stands(i,k))objs.push({d:tx+ty-.6,b:k?[tx,ty,tx,ty+1]:[tx,ty,tx+1,ty],x,y,tall:1,fn:()=>fence(k)})
- if(kind&&noise(i*6.7)<(kind=='cow'?.6:.72))objs.push({d:tx+ty,b:[tx,ty,tx+1,ty+1],x,y,fn:()=>graze(kind,i,t)})
+ if(kind&&noise(own_(i)*6.7)<(kind=='cow'?.6:.72))objs.push({d:tx+ty,b:[tx,ty,tx+1,ty+1],x,y,fn:()=>graze(kind,i,t)})
  }
  for(const [i,L] of landings(s)){const [tx,ty]=xy(i),[x,y]=pos(tx,ty);if(visible(x,y)&&s.t[i]=='~')objs.push({d:tx+ty,b:[tx,ty,tx+1,ty+1],x,y,fn:()=>ashore(L)})}
  for(const [a,r] of runs){
  const [ax,ay]=xy(a),[x,y]=pos(ax+(r.w-1)/2,ay+(r.h-1)/2)
- if(visible(x,y))objs.push({d:ax+r.w-1+ay+r.h-1,b:[ax,ay,ax+r.w,ay+r.h],tall:r.w*r.h>4?r.w*7:8,x,y,fn:()=>{const veil=1-.7*(F.behind?.(ax,ay,r,x,y)||0);c.globalAlpha*=veil;const top=summit3(s,ax,ay,r.w,r.h);if(top)pix(top);else if(top===undefined)sprite(r.id,r.w,r.h,r.w==r.h?noise(a)>.5:r.h>r.w,{stone:r.stone,tall:r.tall*(.94+noise(a*1.3)*.12)});c.globalAlpha/=veil}})
+ if(visible(x,y))objs.push({d:ax+r.w-1+ay+r.h-1,b:[ax,ay,ax+r.w,ay+r.h],tall:r.w*r.h>4?r.w*7:8,x,y,fn:()=>{const veil=1-.7*(F.behind?.(ax,ay,r,x,y)||0);c.globalAlpha*=veil;const top=summit3(s,ax,ay,r.w,r.h);if(top)pix(top);else if(top===undefined)sprite(r.id,r.w,r.h,r.w==r.h?noise(own_(a))>.5:r.h>r.w,{stone:r.stone,tall:r.tall*(.94+noise(own_(a)*1.3)*.12)});c.globalAlpha/=veil}})
  }
  dressUp(s)
  for(const [a,b] of Object.entries(s.b)){
@@ -1223,10 +1226,10 @@ let foam=null,foamZ=0
 function water(s,F,list,lively,X0,Y0,w,h,d){
  const z=F.z,t=F.t,M_=60,put=(dx,dy)=>{
   const bright=new Path2D,dim=new Path2D,shine=[]
-  for(const {x,y,g,i} of list)if(g=='~'&&y<h+30+M_&&(lively>.6||noise(i*2.9)<lively+.3)&&T.openness(s,i,W,H)){
+  for(const {x,y,g,i} of list)if(g=='~'&&y<h+30+M_&&(lively>.6||noise(own_(i)*2.9)<lively+.3)&&T.openness(s,i,W,H)){
    const X=x+dx,Y=y+dy
-   for(let j=0;j<3;j++){const a=noise(i+j*718),b=X+((a-.5)*35+Math.sin(t+i+j)*3)*z,m=Y+(7+(noise(i*7+j)-.5)*15)*z,q=a>.7?bright:dim;q.moveTo(b-6*z,m);q.lineTo(b,m+z);q.lineTo(b+6*z,m-z)}
-   if(lively>.5)shine.push([X,Y,noise(i*3.3)])
+   for(let j=0;j<3;j++){const a=noise(own_(i)+j*718),b=X+((a-.5)*35+Math.sin(t+i+j)*3)*z,m=Y+(7+(noise(own_(i)*7+j)-.5)*15)*z,q=a>.7?bright:dim;q.moveTo(b-6*z,m);q.lineTo(b,m+z);q.lineTo(b+6*z,m-z)}
+   if(lively>.5)shine.push([X,Y,noise(own_(i)*3.3)])
   }
   c.lineWidth=1.3*z;c.strokeStyle='#d8fff638';c.stroke(dim);c.strokeStyle='#d8fff680';c.stroke(bright)
   for(const [x,y,seed] of shine)if(M.glints(t,seed))at(x,y,z,()=>M.glint(c,t,seed))
@@ -1348,7 +1351,7 @@ function islands(E){
  // gulls wheel over every hall and outpost
  if(!simple&&!far)for(const [a,b] of Object.entries(s.b))if(b.n=='hall'||b.n=='outpost'){
  const [ww,hh]=size(b.n,b.rot),[ax,ay]=xy(+a),[x,y]=pos(ax+(ww-1)/2,ay+(hh-1)/2)
- if(visible(x,y))M.gulls(c,x,y-(ww+hh)*30*z,t,noise(+a),z)
+ if(visible(x,y))M.gulls(c,x,y-(ww+hh)*30*z,t,noise(own_(+a)),z)
  }
  // cloud shadows drifting over everything, and a soft vignette
  if(!simple){if(z>.3)clouds(c,pos,z,u,t,w,h);vignette(c,w,h)}

@@ -139,15 +139,15 @@ function lying(X,Y,herd=new Map(),crops_=new Set()){
   const i=y*W+x,g=s.t[i];if(g=='~'||g=='?')if(D.occ[i]<0){const L=town.out.get(i);if(L)near.push({m:landingAt(L),x:x+.5,y:y+.5,z:0,t:L.side*Math.PI/2,k:1,reach:1.2});continue}
   if(D.occ[i]>=0){if(D.occ[i]==i){const o=s.b[i],[w,h]=size(o.n,o.rot);near.push({a:i,x:x+w/2,y:y+h/2,k:sideOf(s,i)})}continue}
   if(s.roads[i]){if(g=='='){const along=[i-1,i+1].some(j=>s.roads[j]);near.push({m:prop('bridge',F.bridge),x:x+.5,y:y+.5,z:0,t:along?0:Math.PI/2,k:1})}continue}
-  if(g=='T'){for(const T of town.wood(i,R.GROW))near.push({m:prop('tree/'+T.kind+T.seed,F.trees(T.kind,T.seed),T.kind=='palm'?.12:.05),x:T.x,y:T.y,z:0,t:hash(i,T.seed,11)*6.28,k:T.k*1.25,reach:1});continue}
+  if(g=='T'){for(const T of town.wood(i,R.GROW))near.push({m:prop('tree/'+T.kind+T.seed,F.trees(T.kind,T.seed),T.kind=='palm'?.12:.05),x:T.x,y:T.y,z:0,t:hash(R.homeNo(i),T.seed,11)*6.28,k:T.k*1.25,reach:1});continue}
   const f=town.fences.get(i);if(f){const m=prop('fence',F.fence);if(f[0])near.push({m,x:x+1,y:y+.5,z:0,t:Math.PI/2,k:1});if(f[1])near.push({m,x:x+.5,y:y+1,z:0,t:0,k:1})}
   if(crop.has(i)){
-   const a=crop.get(i),c=buildings[s.b[a].n].crop,n=Math.floor(hash(i,3)*3)
+   const a=crop.get(i),c=buildings[s.b[a].n].crop,n=Math.floor(hash(R.homeNo(i),3)*3)
    if(F.crops[c]){if(c!='apple')near.push({m:prop('rows',F.furrows),x:x+.5,y:y+.5,z:0,t:0,k:1});near.push({m:prop('crop/'+c+n,F.crops[c](n),.5),x:x+.5,y:y+.5,z:0,t:0,k:1})}
-   else if(hash(i,6)<(c=='meat'?.6:.75))herd.set(i,{i,kind:{wool:'sheep',milk:'goat',meat:'cow'}[c],x:x+.5,y:y+.5})
+   else if(hash(R.homeNo(i),6)<(c=='meat'?.6:.75))herd.set(i,{i,kind:{wool:'sheep',milk:'goat',meat:'cow'}[c],x:x+.5,y:y+.5})
    continue
   }
-  if(g=='.'&&hash(i,21)<.2){const n=hash(i,22)<.7?0:1;near.push({m:prop('tuft'+n,F.tufts[n],n?0:.2),x:x+.2+hash(i,23)*.6,y:y+.2+hash(i,24)*.6,z:0,t:hash(i,25)*6,k:.7+hash(i,26)*.7})}
+  if(g=='.'&&hash(R.homeNo(i),21)<.2){const n=hash(R.homeNo(i),22)<.7?0:1;near.push({m:prop('tuft'+n,F.tufts[n],n?0:.2),x:x+.2+hash(R.homeNo(i),23)*.6,y:y+.2+hash(R.homeNo(i),24)*.6,z:0,t:hash(R.homeNo(i),25)*6,k:.7+hash(R.homeNo(i),26)*.7})}
  }
  return near
 }
@@ -599,8 +599,8 @@ $('games').onclick=gamesPage;$('games').hidden=!offers('games')
 const beasts=new Map()
 function flocks(dt,t){
  for(const h of herd.values()){
-  let b=beasts.get(h.i);if(!b)beasts.set(h.i,b={x:h.x,y:h.y,face:hash(h.i)*6,hop:0})
-  const a=t*.07+hash(h.i,1)*40,gx=h.x+Math.sin(a)*.3,gy=h.y+Math.cos(a*.77+hash(h.i,2)*9)*.3,d=Math.hypot(b.x-you.x,b.y-you.y),shy=d<.42
+  let b=beasts.get(h.i);if(!b)beasts.set(h.i,b={x:h.x,y:h.y,face:hash(R.homeNo(h.i))*6,hop:0})
+  const a=t*.07+hash(R.homeNo(h.i),1)*40,gx=h.x+Math.sin(a)*.3,gy=h.y+Math.cos(a*.77+hash(R.homeNo(h.i),2)*9)*.3,d=Math.hypot(b.x-you.x,b.y-you.y),shy=d<.42
   let vx=gx-b.x,vy=gy-b.y,v=.12;if(shy){vx=b.x-you.x;vy=b.y-you.y;v=1.1;if(b.hop<=0){b.hop=1;const p=heard(b.x,b.y,3);if(p)call(h.kind,{v:.8,pan:p.pan,gap:1.5})}}
   const n=Math.hypot(vx,vy);if(n>.03){const q=Math.min(n,v*dt)/n,x=Math.max(h.x-.62,Math.min(h.x+.62,b.x+vx*q)),y=Math.max(h.y-.62,Math.min(h.y+.62,b.y+vy*q));if(!town.solid(x,y,.05,.15)){b.x=x;b.y=y}b.face=turnTo(b.face,Math.atan2(vy,vx),dt*(shy?10:2))}
   if(b.hop>0)b.hop-=dt*3

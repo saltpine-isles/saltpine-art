@@ -7,7 +7,7 @@
 //   frame(view)           draws; view: {eye, yaw, pitch, time, dim}
 import {Stage,FLOATS} from '../models/stage.mjs'
 import {skins} from '../models/designs.mjs'
-import {gradeAt,W,H,xy,side} from '../../../js/world/rules.mjs'
+import {gradeAt,W,H,homeNo,originOf,xy,side} from '../../../js/world/rules.mjs'
 import {WATER,GRID,doorways,armsOf} from '../../../js/world/town.mjs'
 import {hashed as hash} from '../models/pixel.mjs'
 
@@ -180,14 +180,14 @@ export class Scene extends Stage{
  // blades of grass round the walker, set out anew at every tile
  mow(x,y){
   const cx=Math.floor(x),cy=Math.floor(y),key=cx+','+cy;if(key==this.lawn)return;this.lawn=key
-  const v=[],g=this.g,R=6,T=this.town
+  const v=[],g=this.g,R=6,T=this.town,[X0,Y0]=originOf(T.s)
   for(let b=cy-R;b<=cy+R;b++)for(let a=cx-R;a<=cx+R;a++){
    if(a<0||b<0||a>=W||b>=H||Math.hypot(a-cx,b-cy)>R+.5)continue
-   const i=b*W+a,f=this.I[i];if('~=?'.includes(T.s.t[i])||f&(1|2|16|32|32768))continue
+   const i=b*W+a,f=this.I[i],own=homeNo(i);if('~=?'.includes(T.s.t[i])||f&(1|2|16|32|32768))continue
    const n=f&4?60:f&8?70:130;for(let k=0;k<n;k++){
-    const px=a+hash(i,k,1),py=b+hash(i,k,2),q=hash(px*3|0,py*3|0,5),r=hash(i,k,3);if(q<.1&&!(f&4)||T.ground(px,py)<-.002)continue
-    const bloom=!(f&12)&&r>.965,h=(f&4?.012:.018)+hash(i,k,4)*(q>.8?.06:.028)
-    v.push(px,py,h,hash(i,k,6)*6.28,...(bloom?[[.95,.80,.25],[.93,.90,.86],[.85,.45,.42]][Math.floor(hash(i,k,8)*3)]:[.40+q*.14+r*.06,.52+q*.10,.20+r*.06]))
+    const px=a+hash(own,k,1),py=b+hash(own,k,2),q=hash(Math.floor((px-X0)*3),Math.floor((py-Y0)*3),5),r=hash(own,k,3);if(q<.1&&!(f&4)||T.ground(px,py)<-.002)continue
+    const bloom=!(f&12)&&r>.965,h=(f&4?.012:.018)+hash(own,k,4)*(q>.8?.06:.028)
+    v.push(px,py,h,hash(own,k,6)*6.28,...(bloom?[[.95,.80,.25],[.93,.90,.86],[.85,.45,.42]][Math.floor(hash(own,k,8)*3)]:[.40+q*.14+r*.06,.52+q*.10,.20+r*.06]))
    }
   }
   this.blades=v.length/7;g.bindBuffer(g.ARRAY_BUFFER,this.gbuf);g.bufferData(g.ARRAY_BUFFER,new Float32Array(v),g.DYNAMIC_DRAW)
