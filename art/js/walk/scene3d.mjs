@@ -36,6 +36,7 @@ void main(){vec2 a=clamp(dFdx(U)*.3,-1.,1.),b=clamp(dFdy(U)*.3,-1.,1.);vec4 c=ta
  float A=1.;if(plot.x>0.&&Q.z<.004){float e=min(min(Q.x,Q.y),min(plot.x-Q.x,plot.y-Q.y)),w=.015+.1*wave(Q.xy*5.)*wave(Q.xy*13.+7.)+.055*wave(Q.xy*34.);A=smoothstep(w-.012,w+.016,e);if(A<.02)discard;}
  vec3 n=normalize(N);if(dot(n,eye-P)<0.)n=-n;vec3 col=c.rgb;int k=int(L+.5);
  if(c.a<.7&&L>-.5&&L<50.&&have[k]>.5){vec3 t=texture(skin,vec3(S.x,-S.y,float(k))).rgb;col=T.a>.5?T.rgb*clamp(dot(t,vec3(.3,.59,.11))/mean[k],.35,1.6):t;}
+ if(L<-1.5){o=vec4(haze(col,P)*A,A);return;} // bright: as clear in the shade as in the sun (stage.mjs)
  col=lit(col,dot(n,sun));col*=mix(.8,1.,smoothstep(0.,.16,Q.z)); // a little darker by the ground, so that things stand on it
  o=vec4(haze(col,P)*A,A);}`
 // the land: grass, paths, tilled earth, beaches and rock, chosen point by point

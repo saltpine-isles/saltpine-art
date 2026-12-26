@@ -46,8 +46,8 @@ export function random(r=Math.random){
 
 // --- for the firework game --------------------------------------------------------------------------------------
 // A length of pipe along (dx, dz) through o: profile is [[along, radius in tiles, paint], …], each piece in the paint it starts with
-const pipe=(m,o,profile,tilt=0,n=9)=>{const c=Math.cos(tilt),s=Math.sin(tilt),at=(u,w,y)=>[o[0]+u*c-w*s,o[1]+y,o[2]+(u*s+w*c)*39],ring=([u,r])=>[...Array(n)].map((_,k)=>{const a=(k+.5)*Math.PI*2/n;return at(u,Math.sin(a)*r,Math.cos(a)*r)})
- for(let j=0;j+1<profile.length;j++){const A=ring(profile[j]),B=ring(profile[j+1]);for(let k=0;k<n;k++){const i=(k+1)%n;if(profile[j+1][1]>.0005)m.face([A[k],B[k],B[i],A[i]],profile[j][2],{two:true,lay:'flat'});else m.face([A[k],B[k],A[i]],profile[j][2],{two:true,lay:'flat'})}}
+const pipe=(m,o,profile,tilt=0,n=9,how={})=>{const c=Math.cos(tilt),s=Math.sin(tilt),at=(u,w,y)=>[o[0]+u*c-w*s,o[1]+y,o[2]+(u*s+w*c)*39],ring=([u,r])=>[...Array(n)].map((_,k)=>{const a=(k+.5)*Math.PI*2/n;return at(u,Math.sin(a)*r,Math.cos(a)*r)})
+ for(let j=0;j+1<profile.length;j++){const A=ring(profile[j]),B=ring(profile[j+1]);for(let k=0;k<n;k++){const i=(k+1)%n;if(profile[j+1][1]>.0005)m.face([A[k],B[k],B[i],A[i]],profile[j][2],{two:true,lay:'flat',...how});else m.face([A[k],B[k],A[i]],profile[j][2],{two:true,lay:'flat',...how})}}
  return at}
 const fineOn=(m,fn)=>{const f=m.fine,c=m.cloth;m.fine=.62;m.cloth=false;try{fn()}finally{m.fine=f;m.cloth=c}}
 // The launcher by itself, its tube through o and its mouth toward +x: as held in one's own eyes. c: its color
@@ -63,6 +63,13 @@ export const rocket=(c='apple',tilt=0)=>m=>fineOn(m,()=>{
  const at=pipe(m,[0,0,0],[[-.07,.013,'ink'],[-.055,.018,c],[-.02,.018,'lime'],[-.004,.018,c],[.028,.018,'gold'],[.032,.025,'gold'],[.082,0,'gold']],tilt)
  for(let k=0;k<3;k++){const a=k*Math.PI*2/3+Math.PI/2,p=(u,r)=>at(u,Math.sin(a)*r,Math.cos(a)*r);m.face([p(-.028,.016),p(-.06,.016),p(-.08,.042),p(-.06,.042)],'sea',{two:true,lay:'flat',light:3})}
  pipe(m,[0,0,0],[[-.07,.011,'glow'],[-.09,.014,'flame'],[-.125,0,'flame']],tilt,6)
+})
+// A target of half a tile's radius under its balloon, the painted side toward -x; tilt: how far up whoever looks at it has to look
+export const target=(tilt=0)=>m=>fineOn(m,()=>{
+ const R=.5,rings=['apple','lime','apple','lime','apple'],l=[[.03,R,'wood'],[-.02,R,rings[0]]];rings.forEach((c,k)=>{if(k)l.push([-.02,R*(1-k*.2),c])});l.push([-.021,0,'apple'])
+ pipe(m,[0,0,0],l,tilt,24,{bright:true})
+ for(const s of [-1,1])m.bar([0,s*.3,16],[0,s*.05,29],'wood',2,1.2)
+ m.box(-.05,-.06,.05,.06,28,31,'wood',{lay:'flat'});m.ball(0,0,41,.27,'gold',{squash:1.15})
 })
 // somebody as they are, with the launcher on the right shoulder: not a kind in the wardrobe, and nobody can keep it (clean)
 const arms=new WeakMap()

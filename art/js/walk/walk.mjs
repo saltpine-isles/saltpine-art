@@ -13,6 +13,7 @@ import {build,clean,things as plainThings} from '../models/designs.mjs'
 import {things as moreThings} from '../models/assets.mjs'
 import {kinds,levels,levelHow,places,atSea,flown,ROCKET,LOFTY,DEN} from '../games/games.mjs'
 import {whereabouts,along,long,BYE} from '../games/serpent.mjs'
+import {meets,whereis,flies,passed,BULL} from '../games/targets.mjs'
 import {play,call,around as surround,controls,wire,lately,hush} from '../../../js/sound/sound.mjs'
 import {away,go,onTurn} from '../../../js/pages/panes.mjs'
 import {offers} from '../../../js/config.mjs'
@@ -24,7 +25,7 @@ import {recipe} from '../models/little.mjs'
 import {Town,Shape,start,towns,modelOf,turnOf,moreOf,sideOf,peopleOf,WATER,TALL,DECK} from '../../../js/world/town.mjs'
 import {Scene,FAR} from './scene3d.mjs'
 import * as F from '../models/folk3d.mjs'
-import {person,armed,launcher,rocket,POSES,nameOf,plain,worn,clean as cleanPerson} from '../models/people.mjs'
+import {person,armed,launcher,rocket,target,POSES,nameOf,plain,worn,clean as cleanPerson} from '../models/people.mjs'
 import {model as modelFor,stand} from '../models/models.mjs'
 const $=id=>document.getElementById(id),{W,H,xy,at,size,buildings,goods,tiers}=R
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
@@ -321,13 +322,14 @@ function noises(was,g){
  if(!g)return;const n=(q,r)=>Object.values(q.players).filter(p=>p.role==r).length,it=q=>Object.keys(q.players).find(id=>q.players[id].role=='it')
  if(!was||was.n!=g.n)return play('tick',{gap:1});if(g.phase!=was.phase)return play(g.phase=='over'?'ending':g.way||g.kind=='lava'?'tick':'whistle')
  if(g.phase!='play')return;if(g.kind=='tag'&&it(g)!=it(was)||g.kind=='hide'&&n(g,'hide')<n(was,'hide'))play('caught');if(g.way){const p=g.players[self_],q=was.players[self_];if(g.said=='Go!'&&was.said!='Go!')play('whistle');if(p&&q&&p.gate>q.gate)play('found');if(p&&q&&p.back>q.back)play('no')}
+ if(g.marks){const p=g.players[self_],q=was.players[self_];if(p&&q){const d=p.score-q.score;if(p.back>q.back){play('no');hint('Mind the houses! A point off')}else if(d>0){play('found');hint(d>1?'Bullseye! Two points':'Hit! One point')}}}
  if(g.kind=='sardines'&&n(g,'hide')>n(was,'hide')||g.pic&&g.pic.n>was.pic.n||g.kind=='flock'&&g.said!=was.said)play('found');if(g.kind=='lava'){if((g.players[self_]?.back||0)>(was.players[self_]?.back||0)){play('no');play('splash',{v:.7})}else if(g.soon.join()!=was.soon.join())play('tick',{v:.6});if(g.said=='It burns!'&&was.said!=g.said)play('whistle')}if(g.pigs.length<was.pigs.length){play('found');call('pig',{wait:.2})}
  // the light can be heard as well, from where it stands
  if(g.lit&&!was.lit)for(const [x,y] of sought().slice(0,6)){const d=Math.hypot(x-you.x,y-you.y);play('light',{v:Math.max(.25,1-d/26),pan:side_(x,y),key:'light'+x+y})}
 }
 function referee(g){
  const was=game,now=performance.now();game=g;noises(was,g);if(g){ends=now+g.left;holdTill=now+g.hold;
-  if(g.shots)volleys(was,g,now);if(g.beast){const b=g.beast;b.t0=now-b.ago;b.hurt=b.hurt==null?-1e9:now-b.hurt;for(const q of b.spits)q.t0=now-q.ago}
+  if(g.shots)volleys(was,g,now);if(g.marks)flying=now-g.clock;if(g.beast){const b=g.beast;b.t0=now-b.ago;b.hurt=b.hurt==null?-1e9:now-b.hurt;for(const q of b.spits)q.t0=now-q.ago}
   if(g.phase=='over'){if(was?.phase!='over')risen=now}else{litAt=now-(g.age||0);sinks.clear();for(const [a,t] of Object.entries(g.sunk||{}))sinks.set(+a,now-t*1e3)}}else sinks.clear()
  if(!g||g.n!=was?.n)strays=[];if(!g?.pic)$('photo').className=''
  if(!g||role()!='hide'||!hides(g)||g.phase=='over')form=-1
@@ -400,6 +402,18 @@ function fire(){
  firedAt=now;const way=aim();you.face=way[3];rockets.push({way,t0:now,t:0,mine:true,by:self_,c:coat(),wind:game.wind});play('whoosh');order({do:'fire',way})
 }
 // what is new since the last word from the server: rockets of the others, and houses on their way down
+// --- flying targets (targets.mjs): when the game's clock stood at nought here; those that burst here before the server says so; houses that were hit and shake
+let flying=0;const popped=new Map(),shook=new Map(),SHAKE=900
+const markAt=(m,when)=>{const t=(when-flying)/1e3;return flies(m,t)&&!(performance.now()-(popped.get(game.n+'/'+m.n)??-1e9)<1500)?whereis(m,t):null}
+// has a rocket on its way from q to p at that moment gone through a target? {m, bull}
+const pinned=(q,p,when)=>{if(game?.phase!='play'||!game.marks)return null;for(const m of game.marks){const c=markAt(m,when);if(!c||Math.abs(c[0]-p[0])>1||Math.abs(c[1]-p[1])>1)continue;const d=passed(q,p,c);if(d!=null&&d<=m.r)return {m,bull:d<=m.r*BULL}}return null}
+function pop(m,x,y,z){popped.set(game.n+'/'+m.n,performance.now());if(popped.size>60)popped.delete(popped.keys().next().value);for(let k=0;k<12;k++)flung(k%2?'red':'white',x,y,z,1.8,1.2+Math.random()*1.6,1.5+Math.random()*.6,1)}
+function balloons(){
+ const now=performance.now();if(!game?.marks||game.phase!='play')return
+ for(const m of game.marks){const c=markAt(m,now);if(!c||c[3]<=0||Math.hypot(c[0]-you.x,c[1]-you.y)>FAR)continue
+  // its face is turned to whoever looks, each on their own screen
+  const dx=c[0]-you.x,dy=c[1]-you.y,k=Math.max(-2,Math.min(6,Math.round(Math.atan2(c[2]-you.show-TALL,Math.hypot(dx,dy)||.01)/.2)));scene.put(prop('target/'+k,target(k*.2)),c[0],c[1],c[2],Math.atan2(dy,dx),m.r/.5*c[3],1.6)}
+}
 function volleys(was,g,now){
  for(const q of g.shots){const key=g.n+'/'+q.n;if(q.n<=(+lastShot.split('/')[1]||0)&&lastShot.startsWith(g.n+'/'))continue;lastShot=key;if(q.by==self_||q.ago>1500)continue;rockets.push({way:q.way,by:q.by,c:tube(q.by),t0:now-q.ago,t:0,wind:q.calm?undefined:g.wind});const h=heard(q.way[0],q.way[1],16);if(h)play('whoosh',{v:h.v,pan:h.pan,key:'w'+q.by})}
  if(was?.n==g.n&&g.phase=='play')for(const a of Object.keys(g.sunk||{}))if(!(a in (was.sunk||{}))&&s.b[a])rubble(+a)
@@ -417,14 +431,16 @@ function blast(r,x,y,z){
  for(let k=0;k<7;k++)flung('smoke',x,y,z0,.55,.35+Math.random()*.3,1.3,.5);const h=heard(x,y,24);if(h)play('burst',{v:h.v,pan:h.pan,gap:.05})
  // who stands too near is thrown off their feet, and nothing worse
  if(arming()&&d<ROCKET.blast){const k=1-d/ROCKET.blast,n=Math.hypot(you.x-x,you.y-y)||1;you.vz=.8+1.5*k;shove={x:(you.x-x)/n*3.4*k,y:(you.y-y)/n*3.4*k,till:performance.now()+500}}
- if(!r.mine)return;if(r.gore)return order({do:'burst',yaw:r.way[3],face:r.gore=='face'});if(game?.kind!='boom')return;const c=Math.cos(r.way[3])*.12,q=Math.sin(r.way[3])*.12;for(const [u,v] of [[0,0],[c,q],[-q,c],[q,-c]]){const a=town.D.occ[at(Math.floor(x+u),Math.floor(y+v))]??-1;if(a>=0&&!sinks.has(a)){order({do:'burst',a,at:[x+u,y+v],yaw:r.way[3]});break}}
+ const c=Math.cos(r.way[3])*.12,q=Math.sin(r.way[3])*.12,home=()=>{for(const [u,v] of [[0,0],[c,q],[-q,c],[q,-c]]){const a=town.D.occ[at(Math.floor(x+u),Math.floor(y+v))]??-1;if(a>=0&&!sinks.has(a))return {a,at:[x+u,y+v]}}}
+ if(game?.marks){if(r.pin)pop(r.pin.m,x,y,z);else{const o=home();if(o)shook.set(o.a,performance.now())}}
+ if(!r.mine)return;if(r.pin)return order({do:'burst',yaw:r.way[3],mark:r.pin.m.n,bull:r.pin.bull});if(r.gore)return order({do:'burst',yaw:r.way[3],face:r.gore=='face'});if(game?.kind!='boom'&&!game?.marks)return;const o=home();if(o)order({do:'burst',...o,yaw:r.way[3]})
 }
-const things3={plank:m=>m.box(-.1,-.018,.1,.018,-.6,.8,'wood',{lay:'flat'}),tile:m=>m.box(-.045,-.035,.045,.035,-.4,.6,'clay',{lay:'flat'}),brick:m=>m.box(-.04,-.03,.04,.03,-1,1.2,'stone',{lay:'flat'})}
+const things3={plank:m=>m.box(-.1,-.018,.1,.018,-.6,.8,'wood',{lay:'flat'}),tile:m=>m.box(-.045,-.035,.045,.035,-.4,.6,'clay',{lay:'flat'}),brick:m=>m.box(-.04,-.03,.04,.03,-1,1.2,'stone',{lay:'flat'}),red:m=>m.box(-.07,-.05,.07,.05,-.4,.6,'apple',{lay:'flat'}),white:m=>m.box(-.06,-.05,.06,.05,-.4,.6,'lime',{lay:'flat'})}
 const tube=id=>id==self_?coat():id=='tower'?'apple':id=='folk'?'gold':mates.get(id)?.look?.topC||'apple' // whose launcher: your company's color, theirs as they are dressed
 function fireworks(dt,t){
  const now=performance.now(),gone=[]
  for(const r of rockets){
-  const to=Math.min(ROCKET.last,(now-r.t0)/1e3);let p=null,hit=false;while(r.t<to&&!hit){r.t=Math.min(to,r.t+.007);p=flown(r.way,r.t,r.wind);hit=struck(...p)&&r.t>.02||bumped(r.by,...p)||(r.gore=gored(...p))||p[0]<1||p[1]<1||p[0]>W-1||p[1]>H-1}
+  const to=Math.min(ROCKET.last,(now-r.t0)/1e3);let p=null,hit=false;while(r.t<to&&!hit){const o=p||flown(r.way,r.t,r.wind);r.t=Math.min(to,r.t+.007);p=flown(r.way,r.t,r.wind);hit=!!(r.pin=pinned(o,p,r.t0+r.t*1e3))||struck(...p)&&r.t>.02||bumped(r.by,...p)||(r.gore=gored(...p))||p[0]<1||p[1]<1||p[0]>W-1||p[1]>H-1}
   if(!p)p=flown(r.way,r.t,r.wind);if(hit||r.t>=ROCKET.last){gone.push(r);blast(r,...p);continue}
   const b=flown(r.way,Math.max(0,r.t-.03),r.wind);const k=Math.round(Math.atan2(p[2]-b[2],Math.hypot(p[0]-b[0],p[1]-b[1])||1e-3)/.2);scene.put(prop('rocket/'+r.c+k,rocket(r.c,k*.2)),p[0],p[1],p[2],r.way[3],1,1)
   if(now-(r.trail||0)>28){r.trail=now;flung('smoke',b[0],b[1],b[2],.05,.02,.8,.16);bits.push({kind:'spark',c:0xffc23d,x:b[0],y:b[1],z:b[2],u:Math.random()*.4-.2,v:Math.random()*.4-.2,w:-.2,life:.4,t:0,size:.07,turn:0,spin:0})}
@@ -441,7 +457,13 @@ function fireworks(dt,t){
  if(!arming())return
  if(cam.eyes){const p=cam.pitch+.02,c=Math.cos(cam.yaw),q=Math.sin(cam.yaw);const k=Math.max(0,1-(now-firedAt)/220)*.05;scene.put(prop('launcher/'+coat(),launcher(coat())),you.x+c*(.2-k)-q*.085,you.y+q*(.2-k)+c*.085,you.show+TALL*.72+Math.sin(p)*.1,cam.yaw,1,.2)}
  // the way a rocket would go
- const line=levels[game.level].boom.line;if(line&&now>holdTill-3e3){const w=aim();let p=null;for(let k=1,u=0;u<Math.min(line,ROCKET.last);k++){u+=.014;p=flown(w,u,game.wind);if(struck(...p)||gored(...p)){for(let j=0;j<12;j++){const a=j*.5236+t*1.6;const e=.14+k*.0016;scene.puff(p[0]+Math.cos(a)*e,p[1]+Math.sin(a)*e,p[2]+.04,.08+k*.0012,1,0xff4a2a)}break}if(k%4==0&&k>5)scene.puff(...p,.065+k*.0023,1,0xff8a1f)}}
+ const line=levels[game.level].boom.line;if(line&&now>holdTill-3e3){
+  const w=aim(),dots=[];let p=null,pin=null;for(let k=1,u=0;u<Math.min(line,ROCKET.last);k++){
+   const o=p||w;u+=.014;p=flown(w,u,game.wind);pin=pinned(o,p,now+u*1e3)
+   // round where it comes down lies a ring; one that would hit a target gets it upright, before the target, and in green
+   if(pin||struck(...p)||gored(...p)){const e=.14+k*.0016,c=Math.cos(w[3]),q=Math.sin(w[3]);for(let j=0;j<12;j++){const a=j*.5236+t*1.6,x=Math.cos(a)*e,y=Math.sin(a)*e;if(pin)scene.puff(p[0]-c*.12-q*x,p[1]-q*.12+c*x,p[2]+y,.09+k*.0012,1,0x3fd34a);else scene.puff(p[0]+x,p[1]+y,p[2]+.04,.08+k*.0012,1,0xff4a2a)}break}
+   if(k%4==0&&k>5)dots.push([...p,.065+k*.0023])}
+  for(const d of dots)scene.puff(...d,1,pin?0x3fd34a:0xff8a1f)}
 }
 // --- the sea serpent (serpent.mjs): drawn from what the server says it does. coil: what is shown of it, a little behind that
 const coil={set:false,x:0,y:0,yaw:0,up:0,turn:0,gape:0,trail:[],way:'',mode:'',n:0,seen:0,head:null,bands:[]},GAP=1.02
@@ -503,7 +525,7 @@ function lava(){
  scene.burn(l)
 }
 function toys(t,dt){
- lava();fireworks(dt,t);serpent(dt,t)
+ lava();fireworks(dt,t);balloons();serpent(dt,t)
  if(!game||game.phase=='gather'||game.phase=='over')return
  for(const p of game.pigs)if(Math.hypot(p[0]-you.x,p[1]-you.y)<FAR)scene.put(goldPig(),p[0],p[1],p[2]??onLand(p[0],p[1]),hash(Math.round(p[0]*9),Math.round(p[1]*9))*6.28,levels[game.level].big,.5)
  for(const [id,p] of Object.entries(game.players)){ // a golden ball over whoever chases, the pig over whoever hides it
@@ -547,6 +569,8 @@ function board(){
  else if(g.fold){const n=strays.filter(q=>q[3]).length;line=n+' of '+L.sheep+' home · fold '+Math.round(Math.hypot(g.fold[0]-you.x,g.fold[1]-you.y)*3)+' steps away'}
  else if(g.kind=='lava'){const q=g.players[self_],o=you.z>.05?town.D.occ[at(Math.floor(you.x),Math.floor(you.y))]??-1:-1;line=r=='out'?q.score?'You lasted '+q.score+' s':'You watch this one':now<holdTill?'Off the red ground… '+Math.ceil((holdTill-now)/1e3):'♥'.repeat(q.lives)+' · '+(o>=0&&sinks.has(o)?'It is going down! '+Math.ceil(you.z/g.rate)+' s left up here':g.safe.length?'Jump the gaps (Space), and up on the roofs':'Only the roofs are left. Jump!')}
  else if(g.kind=='boom'){const q=g.players[self_],[u,v]=g.wind||[0,0];line=now<holdTill?'Look for something to aim at… '+Math.ceil((holdTill-now)/1e3):q.score+(q.score==1?' point':' points')+(u||v?' · wind '+arrow(v,u):' · click or E fires');act='Fire (E)';does='shoot'}
+ else if(g.marks){const q=g.players[self_],[u,v]=g.wind||[0,0],best=Object.entries(g.players).filter(([id])=>id!=self_).map(([,p])=>p).sort((a,b)=>b.score-a.score)[0],l=g.marks.map(m=>markAt(m,now)).filter(Boolean).sort((a,b)=>Math.hypot(a[0]-you.x,a[1]-you.y)-Math.hypot(b[0]-you.x,b[1]-you.y))[0]
+  line=now<holdTill?'Pick a target… '+Math.ceil((holdTill-now)/1e3):q.score+' of '+meets[g.level].goal+(best?' · '+best.name+' '+best.score:'')+(l?' · target '+arrow(l[1]-you.y,l[0]-you.x):'')+(u||v?' · wind '+arrow(v,u):'');act='Fire (E)';does='shoot'}
  else if(g.beast){const b=g.beast,[x,y]=coil.set?[coil.x,coil.y]:b.at,n=Math.max(0,Math.ceil(b.heart/b.full*6)),d=Math.hypot(x-you.x,y-you.y),open=b.spits.some(q=>(now-q.t0)/1e3<b.charge);line=open&&b.mode=='up'?'Its mouth is open: hit the face! '+arrow(y-you.y,x-you.x):now<holdTill?'To the shore! '+arrow(y-you.y,x-you.x)+' '+Math.round(d*3)+' steps':'Wave '+b.wave+' of '+b.waves+' '+'●'.repeat(n)+'○'.repeat(6-n)+' '+arrow(y-you.y,x-you.x)+' '+Math.round(d*3)+' steps';act='Fire (E)';does='shoot'}
  else if(g.way){const boat=g.kind=='sail',q=g.players[self_],to=sought()[0];line=r=='home'?'You are home: '+q.score+' s':still()?(boat?'W sails, A and D steer… ':'On your marks… ')+Math.ceil((holdTill-now)/1e3):(q.gate<g.way.points.length-1?(boat?'Buoy ':'Gate ')+(q.gate+1)+' of '+(g.way.points.length-1):'To the finish!')+(L.guide=='steps'&&to?' · '+Math.round(Math.hypot(to[0]-you.x,to[1]-you.y)*3)+' steps away':'')}
  else line=g.players[self_].score+' found, '+g.pigs.length+' left'+warm()
@@ -627,7 +651,7 @@ function scenery(l,X,Y,t){
  let missing=0
  for(const n of l){
   const d=Math.hypot(n.x-X,n.y-Y);if(n.a==null){scene.put(n.m,n.x,n.y,n.z,n.t,n.k,n.reach||.7);if(!n.m.ready&&!n.m.bad&&d<12)missing++;continue}
-  const o=s.b[n.a];if(!o)continue;const m=modelAt(n.a),z=-sunk(n.a),creaks=sinks.has(n.a)&&game?.phase=='play'&&z>-3;if(m.shape&&-z>m.shape.high/PX+.05)continue;const sx=n.x+(creaks?Math.sin(t*38+n.a)*.008:0);scene.put(m,sx,n.y,z,n.k*Math.PI/2,1,2.2)
+  const o=s.b[n.a];if(!o)continue;const m=modelAt(n.a),z=-sunk(n.a),creaks=sinks.has(n.a)&&game?.phase=='play'&&z>-3||performance.now()-(shook.get(n.a)??-1e9)<SHAKE;if(m.shape&&-z>m.shape.high/PX+.05)continue;const sx=n.x+(creaks?Math.sin(t*38+n.a)*.008:0);scene.put(m,sx,n.y,z,n.k*Math.PI/2,1,2.2)
   if(creaks&&d<20)for(let k=0;k<5;k++){const a=k*1.257+n.a,q=(t*.7+k*.2)%1;scene.puff(n.x+Math.cos(a)*m.plot[0]*.55,n.y+Math.sin(a)*m.plot[1]*.55,q*.35,.12+q*.25,.45*(1-q))}
   if(m.sails){const q=Math.floor(t*14+n.a)%SAILS;scene.put(scene.model('sails/'+q,()=>{const S=new Solid(2,2);sailsAt(q)(S);return S}),n.x,n.y,z,n.k*Math.PI/2,1,2.2)}
   if(!m.ready&&!m.bad&&d<14)missing++

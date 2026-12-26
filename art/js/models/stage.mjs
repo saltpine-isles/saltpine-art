@@ -45,7 +45,7 @@ export class Solid extends Model{
   }
   const [layer,dye]=this.cover(mat,name,o),steep=level?1:1/Math.max(.2,Math.sqrt(1-n[2]*n[2]))
   const ab=P.map(p=>[(al(p)-lo)*32,up(p)-from]),uv=ab.map(q=>[X+q[0],Y+q[1]]),s=P.map(p=>[al(p),level?up(p)/32:p[2]/PX*steep])
-  this.push(P,uv,n,s,layer,dye,{surf:o.surf,ab:ab.map(q=>[q[0],q[1]+(level?from:0)])});return this
+  this.push(P,uv,n,s,o.bright?-2:layer,dye,{surf:o.surf,ab:ab.map(q=>[q[0],q[1]+(level?from:0)])});return this
  }
  plain(mat,l){const key=mat+l;this.seen??={};if(!this.seen[key]){const [X,Y]=this.room(1,1),c=table[ink(mat,l)];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)this.atlas.set([...c,128],((Y+b)*SIZE+X+a)*4);this.seen[key]=[X+.5,Y+.5]}return this.seen[key]}
  bar(p,q,mat,light=2,w=1){

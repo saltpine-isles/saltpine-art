@@ -12,6 +12,7 @@ import {shelf as shelf_,Clash} from '../site/js/host/shelf.mjs'
 import {Crowd} from '../site/art/js/walk/crowd.mjs'
 import {isWalker} from '../site/js/host/host.mjs'
 import {changes} from '../site/js/sound/hear.mjs'
+import {meets,whereis,flies} from '../site/art/js/games/targets.mjs'
 import {Games,kinds as gameKinds,levels as gameLevels,levelHow,ARENA,flown,GATHER,HEAD,CREAK,atSea,ROCKET} from '../site/art/js/games/games.mjs'
 import {bouts,hurt,lost,bound,aimed} from '../site/art/js/games/serpent.mjs'
 import {place as hallPlace,course} from '../site/art/js/walk/grounds.mjs'
@@ -118,6 +119,21 @@ const site=(n,k=PINE,ok=()=>true)=>[...Array(N).keys()].find(i=>s.isle[i]===k&&!
    const tall=JSON.stringify(s.b);run(200);assert.equal(G().phase,'over');assert.match(G().said,/B wins with 3/);assert.equal(JSON.stringify(s.b),tall,'the town itself is never touched')
    for(const l of Object.keys(gameLevels))for(const p of ['arena','town'])assert.ok(table('boom',l,1,p).G().phase=='play')
    const [x,y,z]=flown([10,10,1,0,.5],1,[2,0]);assert.ok(x>18&&x<19&&y==10&&z>3&&z<4)}
+  { // flying targets: they keep to the ring, clear of roofs and tall buildings; a hit has to lie on the rocket's way; a house costs a point; first to the goal wins
+   s.b[at(70,58)]={n:'chapel',rot:0};s.ver++
+   for(const [level,L] of Object.entries(meets))for(const p of ['arena','town']){const T=table('targets',level,1,p),D=derive(s);let n=0;T.run(60,()=>{const t=(T.C.games.last-T.G().from)/1e3;for(const m of T.G().marks||[]){if(!flies(m,t))continue;n++;const [x,y,z]=whereis(m,t),b=s.b[D.occ[at(Math.floor(x),Math.floor(y))]]?.n;assert.ok(z-m.r>(b?1.9:.3),level+' '+b+' '+z);assert.notEqual(b,'chapel')}});assert.ok(n>1500,level+' '+n);assert.ok(T.G().marks.length<=L.up)}
+   delete s.b[at(70,58)];s.ver++
+   const {C,G,run,view}=table('targets','easy',2),J=C.games,L=meets.easy,town=JSON.stringify(s.b),hut=at(63,63);run(HEAD+2);assert.equal(G().phase,'play');assert.ok(G().marks.length>=3&&G().marks.length<=L.up+1);assert.ok(view().clock>0)
+   const p=C.all.get(ids.a).at,o=[p[0],p[1],.3],say=(id,m,t)=>C.play(id,m,null,t)
+   // aim ahead of one, as a good player would
+   const lead=m=>{const t0=(J.last-G().from)/1e3;let c=whereis(m,t0),w=null;for(let k=0;k<12;k++){w=aimed(o,c,ROCKET);if(!w)return null;c=whereis(m,t0+Math.hypot(c[0]-o[0],c[1]-o[1])/(Math.cos(w[4])*ROCKET.speed))}return w}
+   const shoot=(id,w,m,sec=2)=>{say(id,{do:'fire',way:w},J.last);say(id,{do:'burst',yaw:w[3],...m},J.last+sec*1e3);run(1)},A=()=>G().players[ids.a],pick=()=>{for(let k=0;k<80;k++){const m=G().marks.find(m=>{const t=(J.last-G().from)/1e3;return t>m.t+.5&&t<m.t+m.stay-3&&lead(m)});if(m)return m;run(.2)}}
+   let m=pick();shoot(ids.a,lead(m),{mark:m.n});assert.equal(A().score,1);assert.ok(!G().marks.some(q=>q.n==m.n));shoot(ids.a,lead(pick()),{mark:m.n});assert.equal(A().score,1,'the same one twice')
+   m=pick();const wrong=lead(m);wrong[3]+=1.5;shoot(ids.a,wrong,{mark:m.n,bull:true});assert.equal(A().score,1,'a hit off the way');m=pick();shoot(ids.a,lead(m),{mark:m.n,bull:true});assert.equal(A().score,3);assert.match(G().said,/^Bullseye! A has 3 of 8/)
+   const hit=()=>[...o,Math.atan2(63.5-o[1],63.5-o[0]),.1];shoot(ids.a,hit(),{a:hut,at:[63.5,63.5]});assert.equal(A().score,2);assert.equal(view().players[ids.a].back,1);assert.match(G().said,/a point off/);for(let k=0;k<3;k++)shoot(ids.a,hit(),{a:hut,at:[63.5,63.5]});assert.equal(A().score,0,'never below nought')
+   for(const bad of [{mark:'x'},{mark:-1},{a:1e9,at:[1,1]},{a:hut,at:'x'},{}])shoot(ids.a,hit(),bad);assert.equal(A().score,0)
+   for(let k=0;k<9&&G().phase=='play';k++){m=pick();shoot(ids.a,lead(m),{mark:m.n,bull:true})}assert.equal(G().phase,'over');assert.match(G().said,/^A wins the race to 8 in .*time to beat/);assert.equal(JSON.stringify(s.b),town,'the town itself is never touched')
+   const Q=table('targets','hard',1);Q.run(meets.hard.time+9);assert.match(Q.G().said,/^Time is up. The targets win/)}
   { // the sea serpent: it stays in open water, comes up beside the town, and only the players finish a wave; a hit in its open mouth spoils the jet
    const shacks=[at(51,53),at(51,56),at(51,59),at(51,66),at(51,69),at(55,53),at(58,53),at(62,53)];for(const i of shacks)s.b[i]={n:'house',rot:0,tier:0};s.ver++
    const {C,G,run,view}=table('serpent','easy',2),J=C.games,b=G().beast,L=bouts.easy,wet=([x,y])=>s.t[at(Math.floor(x),Math.floor(y))]=='~';assert.equal(b.wave,1);assert.ok(J.places.length&&J.places.every(wet)&&b.way.every(wet))

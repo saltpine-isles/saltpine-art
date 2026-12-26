@@ -5,6 +5,7 @@
 import {W,H,xy,at,buildings,size} from '../../../js/world/rules.mjs'
 import {cross,course,sea,picture,fold,islands,sink} from '../walk/grounds.mjs'
 import {bouts,texts,wake,rouse,stir,hurt,lost,bound,leave,seen,whereabouts,BYE} from './serpent.mjs'
+import * as T from './targets.mjs'
 // eyes: played through one's own eyes unless whoever starts it says otherwise: from behind one sees round every corner
 export const kinds={
  tag:{name:'Tag',least:2,how:'One of you is It, and passes it on with a touch. Whoever was It for the shortest time wins.'},
@@ -18,6 +19,7 @@ export const kinds={
  sail:{name:'Boat race',least:1,how:'Round the buoys in turn, in boats of your own. Keep off the red floats: whoever crosses them is back at the last buoy.'},
  lava:{name:'Lava',least:1,how:'The ground is lava! The grass and the roads that are left sink bit by bit, so get up on the roofs. A house goes down as well once somebody has set foot on it: jump on to the next. The last one standing wins.'},
  boom:{name:'Fireworks',least:1,how:'Everybody gets a firework launcher: bring the houses down! Most points win; the big ones take two rockets and count double. Not one is really harmed, and all of them pop back up at the end.'},
+ targets:{name:'Flying targets',least:1,how:'A race with firework launchers: red and white targets fly about over the houses, and whoever is first to the goal wins. A hit is a point, the middle two. Mind the houses: hitting one costs a point.'},
  serpent:{name:'Sea serpent',least:1,how:'A sea serpent comes to town! Drive it off together with fireworks, wave after wave. When its mouth opens, hit its face: that stops the water and counts double. Palisades and Firework towers help. Every house is back at the end.'}
 }
 // reach: tiles from the hall one may roam, 0 for anywhere · time and hide: seconds · glow: seconds from one light to the
@@ -47,7 +49,7 @@ export const ARENA=buildings.gamehall.zone,places={arena:{name:'In the arena'},t
 const tight=[['Close to the hall. ',''],['A wider ring, and a','A'],['Half the town. ',''],['Roam anywhere, for ten','Ten'],[' from a wider ring',''],[', from half the town',''],[' from anywhere',''],[' from farther off',''],[' from half the town',''],[' all over the island',''],[', all over the island','']]
 const BYES=(BYE+11)*1e3 // so long the end of a serpent game stays, for it to swim off
 export const atSea=kind=>kind=='sail'||kind=='serpent' // played by the shore, whatever place is chosen
-export const levelHow=(kind,l,place='town')=>{let t=kind=='lava'?levels[l].lavas:kind=='boom'?levels[l].booms:kind=='serpent'?texts[l]:kind!='hide'&&levels[l][kind]||levels[l].how;if(place=='arena'&&!atSea(kind))for(const [a,b] of tight)t=t.replace(a,b);return t}
+export const levelHow=(kind,l,place='town')=>{let t=kind=='lava'?levels[l].lavas:kind=='boom'?levels[l].booms:kind=='serpent'?texts[l]:kind=='targets'?T.texts[l]:kind!='hide'&&levels[l][kind]||levels[l].how;if(place=='arena'&&!atSea(kind))for(const [a,b] of tight)t=t.replace(a,b);return t}
 const clear=t=>t<60?t+' s':Math.floor(t/60)+' min'+(t%60?' '+t%60+' s':''),list=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1)
 export class Games{
  constructor(rand=Math.random){this.g=null;this.rand=rand;this.news=false;this.n=0;this.best=new Map()}
@@ -64,7 +66,7 @@ export class Games{
    if(m.place!=null&&!Object.hasOwn(places,m.place))throw Error('No such place')
    if(m.eyes!=null&&typeof m.eyes!='boolean')throw Error('No such view')
    // in the arena every level has the same ground, so a race there turns more often instead of running longer
-   const snug=m.place=='arena'&&!atSea(m.kind),wide=m.kind=='boom'?{...levels[m.level],...levels[m.level].boom}:levels[m.level],L=snug?{...wide,reach:ARENA,leg:Math.min(levels[m.level].leg,ARENA),half:Math.min(levels[m.level].half,3)}:wide,lake=snug?Math.min(L.lava.ring,ARENA):L.lava.ring
+   const snug=m.place=='arena'&&!atSea(m.kind),wide=m.kind=='boom'||m.kind=='targets'?{...levels[m.level],...levels[m.level].boom}:levels[m.level],L=snug?{...wide,reach:ARENA,leg:Math.min(levels[m.level].leg,ARENA),half:Math.min(levels[m.level].half,3)}:wide,lake=snug?Math.min(L.lava.ring,ARENA):L.lava.ring
    const spots=where(m.kind=='lava'?lake:m.kind=='serpent'?0:L.reach);if(m.kind=='hunt'&&spots.spots.length<L.pigs)throw Error('There is no open ground here to hide a pig on')
    const hall=spots.hall;this.l=spots.spots;this.land=spots;this.herd=this.ground=null;let way=null,more={}
    // one course a day for each hall and level
@@ -76,6 +78,7 @@ export class Games{
     const {s:w,D}=spots,k=w.isle[hall.a];this.occ=D.occ;this.prey=new Map();this.took=new Map();for(const [a,o] of Object.entries(w.b)){const [u,v]=xy(+a),[p,q]=size(o.n,o.rot);if(L.reach?Math.hypot(u+p/2-hall.x,v+q/2-hall.y)<L.reach:w.isle[a]===k)this.prey.set(+a,buildings[o.n].deco?0:p*q>4?2:1)}
     if([...this.prey.values()].filter(Boolean).length<3)throw Error('There is not enough here to bring down');const f=this.rand()*6.283,h=L.boom.wind||0;more={wind:[Math.cos(f)*h,Math.sin(f)*h].map(v=>Math.round(v*100)/100),shots:[]}}
    if(m.kind=='serpent'){wake(this,spots);const f=this.rand()*6.283,h=(levels[m.level].boom.wind||0)*.7;more={wind:[Math.cos(f)*h,Math.sin(f)*h].map(v=>Math.round(v*100)/100),shots:[]}}
+   if(m.kind=='targets'){this.occ=spots.D.occ;const f=this.rand()*6.283,h=(levels[m.level].boom.wind||0)*.7;more={wind:[Math.cos(f)*h,Math.sin(f)*h].map(v=>Math.round(v*100)/100),shots:[]}}
    if(m.kind=='photo'){const p=picture(spots,this.rand);if(!p)throw Error('There is no place here to take a picture from');this.shots=[p.at];more={pic:{n:1,...p}}}
    this.g={n:++this.n,kind:m.kind,level:m.level,by:p.who.name,hall,phase:'gather',until:now+GATHER*1e3,players:{},pigs:[],way,place:snug?'arena':'town',eyes:m.eyes??!!kinds[m.kind].eyes,ring:atSea(m.kind)?0:m.kind=='lava'?lake:L.reach,...more,lit:false,said:''};this.gone=new Map();this.join(id,p);this.say(p.who.name+' starts a game')
    if(all.size<2&&kinds[m.kind].least<2)this.begin(now,all)
@@ -89,7 +92,7 @@ export class Games{
   else throw Error('No such order')
  }
  // whoever comes late chases or looks along
- join(id,p){const g=this.g;g.players[id]={name:p.who.name,role:g.phase=='gather'?'wait':{tag:'run',hide:'seek',stash:'seek',hunt:'hunt',race:'race',sail:'race',sardines:'seek',photo:'look',flock:'herd',lava:'out',boom:'fire',serpent:'fire'}[g.kind],score:0,gate:0,back:0};this.news=true}
+ join(id,p){const g=this.g;g.players[id]={name:p.who.name,role:g.phase=='gather'?'wait':{tag:'run',hide:'seek',stash:'seek',hunt:'hunt',race:'race',sail:'race',sardines:'seek',photo:'look',flock:'herd',lava:'out',boom:'fire',targets:'fire',serpent:'fire'}[g.kind],score:0,gate:0,back:0};this.news=true}
  leave(id,now){
   const g=this.g,p=g?.players[id];if(!p)return;delete g.players[id];this.say(p.name+' leaves the game');if(g.phase=='gather'||g.phase=='over'){if(!Object.keys(g.players).length)this.g=null;return}
   const left=Object.keys(g.players);if(!left.length){this.g=null;return}if(left.length<kinds[g.kind].least)return this.over(now,left.length?'Everybody else has gone':'')
@@ -113,6 +116,7 @@ export class Games{
    g.sunk={};g.rate=L.lava.rate;this.due=new Map();const {x,y}=g.hall,R=g.ring;this.occ.forEach((a,i)=>{if(a>=0&&!this.due.has(a)){const [u,v]=xy(i);if(Math.hypot(u+.5-x,v+.5-y)<R)this.due.set(a,g.from+L.lava.time*(.7+this.rand())*1e3)}});g.many=ids.length>1;g.size=this.safe.size;g.waves=0;this.say('Get to the grass, a road or a roof!')}
   if(g.kind=='boom'){set('fire','fire');g.phase='play';g.hold=g.from=now+HEAD*1e3;g.until=g.from+L.boom.time*1e3;g.sunk={};g.rate=ROCKET.sink;this.say('Load your launchers…')}
   if(g.kind=='serpent'){set('fire','fire');g.phase='play';g.hold=g.from=now+HEAD*1e3;g.until=g.from+bouts[g.level].time*1e3;g.sunk={};g.rate=ROCKET.sink*.7;rouse(this,now,ids.length);this.say('Something big is out there…')}
+  if(g.kind=='targets'){set('fire','fire');g.phase='play';g.hold=g.from=now+HEAD*1e3;g.until=g.from+T.meets[g.level].time*1e3;T.open(this,now);this.say('Load your launchers…')}
   if(g.way){set('race','race');g.phase='play';g.hold=g.from=now+HEAD*1e3;g.until=g.from+L.time*1e3;this.say('Ready…')}
   if(g.kind=='hunt'){set('hunt','hunt');g.phase='play';g.until=now+L.time*1e3;this.scatter(L.pigs);this.say(L.pigs+' golden pigs are out there')}
  }
@@ -131,7 +135,7 @@ export class Games{
   if(g.phase=='over'){if(now>=g.until){this.g=null;this.news=true}return}
   if(g.phase=='gather'){if(now>=g.until)this.begin(now,all);return}
   if(g.phase=='hide'){if(now>=g.until){if(g.kind=='stash'){const [id]=this.who('hide'),p=all.get(id);if(p?.at)this.stash(id,p,now)}else{g.phase='play';g.from=now;g.until=now+levels[g.level].time*1e3;if(g.kind=='sardines'){const p=all.get(g.first)?.at||[g.hall.x,g.hall.y];g.den=[p[0],p[1]]}this.say(g.kind=='sardines'?'Off you go. Find '+this.name(g.first)+' and squeeze in':'Ready or not, here I come!')}}return}
-  const L=levels[g.level],t=(now-g.from)/1e3,lit=!g.way&&!['photo','lava','boom','serpent'].includes(g.kind)&&L.glow>0&&t>=L.glow&&t%L.glow<SHINE;if(lit!=g.lit){g.lit=lit;this.news=true}
+  const L=levels[g.level],t=(now-g.from)/1e3,lit=!g.way&&!['photo','lava','boom','serpent','targets'].includes(g.kind)&&L.glow>0&&t>=L.glow&&t%L.glow<SHINE;if(lit!=g.lit){g.lit=lit;this.news=true}
   const touch=(id,q)=>{const p=all.get(id)?.at;return p&&q&&Math.hypot(p[0]-q[0],p[1]-q[1])<TOUCH&&(q[2]==null||Math.abs(p[2]-q[2])<.6)}
   if(g.kind=='tag'){
    const [it]=this.who('it');if(it&&now>=(g.hold||0)){g.players[it].score+=dt/1e3;const n=this.who('run').find(id=>touch(it,all.get(id)?.at))
@@ -145,6 +149,7 @@ export class Games{
   else if(g.kind=='flock')this.drive(all,now,Math.min(.25,dt/1e3))
   else if(g.kind=='boom'){if(now>=g.from&&!g.off){g.off=true;this.say('Fire at will!')}g.shots=g.shots.filter(q=>now-q.when<6e3)}
   else if(g.kind=='serpent'){g.shots=g.shots.filter(q=>now-q.when<6e3);stir(this,all,now,ROCKET)}
+  else if(g.kind=='targets'){g.shots=g.shots.filter(q=>now-q.when<6e3);T.stir(this,all,now)}
   else if(g.kind=='lava')this.burn(all,now,Math.min(.25,dt/1e3),t)
   else for(const q of [...g.pigs]){const by=this.who(g.kind=='hunt'?'hunt':'seek').find(id=>touch(id,q));if(by){g.pigs.splice(g.pigs.indexOf(q),1);g.players[by].score++;g.last=by;this.say(this.name(by)+' found '+(g.kind=='hunt'?'a pig'+(g.pigs.length?', '+g.pigs.length+' to go':', the last one'):'the pig'))}}
   this.done(now)
@@ -219,6 +224,7 @@ export class Games{
   if(g.kind=='serpent'){ // the serpent: did the rocket pass where it is now?
    shot.done=true;const [x,y]=whereabouts(g.beast,(now-g.beast.from)/1e3),end=Math.min(ROCKET.last,(now-shot.when)/1e3+.4);for(let t=0;t<end;t+=.03){const q=flown(shot.way,t,g.wind);if(q[2]<3.2&&Math.hypot(q[0]-x,q[1]-y)<1.5){r.score+=hurt(this,now,true,m.face===true&&q[2]>.9);return}}return
   }
+  if(g.kind=='targets'){shot.done=true;return T.burst(this,r,shot,m,now,t=>flown(shot.way,t,g.wind))}
   if(!Number.isInteger(m.a))return
   shot.done=true;const a=m.a,[x,y]=Array.isArray(m.at)?m.at:[];if(!Number.isFinite(x)||!Number.isFinite(y)||!this.prey.has(a)||a in g.sunk)return
   // near the building it says, and somewhere on the rocket's way
@@ -251,6 +257,9 @@ export class Games{
   if(g.kind=='boom'){const all=[...this.prey].filter(([,v])=>v),left=all.filter(([a])=>!(a in g.sunk)).length;if(late||!left){
    const top=Math.max(0,...ids.map(id=>g.players[id].score)),l=ids.filter(id=>g.players[id].score==top),key=['boom',g.level,g.place,g.hall.a,ids.length].join()
    this.over(now,(!left?'Everything is down after '+clear(t)+'. '+this.timed(key,ids.length>1?'the '+ids.length+' of you':g.players[ids[0]].name,t):all.length-left+' of '+all.length+' are down')+(!left&&ids.length<2?'':!top?'. A quiet evening':ids.length>1?'. '+list(l.map(id=>this.name(id)))+(l.length>1?' share it with ':' wins with ')+top:''))}}
+  if(g.kind=='targets'){const goal=T.meets[g.level].goal,l=ids.sort((a,b)=>g.players[b].score-g.players[a].score),p=g.players[l[0]],same=l.filter(id=>g.players[id].score==p.score)
+   if(p.score>=goal)this.over(now,(ids.length>1?p.name+' wins the race to '+goal+' in ':'All '+goal+' points in ')+clear(t)+'. '+this.timed(['targets',g.level,g.place,g.hall.a,ids.length].join(),p.name,t))
+   else if(late)this.over(now,'Time is up. '+(!p.score?'The targets win this one':ids.length<2?p.score+' of '+goal+' points':list(same.map(id=>this.name(id)))+(same.length>1?' share it with ':' wins with ')+p.score))}
   if(g.kind=='serpent'){const b=g.beast,n=lost(this),wet=n?'. '+n+(n>1?' buildings':' building')+' got wet':'. Not one house got wet';if(b.mode=='calm'){this.over(now,'Friends at last, after '+clear(t)+wet+'. '+this.timed(['serpent',g.level,g.hall.a,ids.length].join(),ids.length>1?'the '+ids.length+' of you':g.players[ids[0]].name,t));g.until=now+BYES}
    // time is up and the town still stands: no record, but it has had its fun and leaves as a friend as well
    else if(late||n>=bound(this)){const kind=n<bound(this);leave(this,now,kind?1:0);this.over(now,kind?'Time is up. It had its fun and waves goodbye'+wet:'Too much is under water: the serpent has won, this time. In wave '+b.wave+' of '+b.waves);if(kind)g.until=now+BYES}}
@@ -266,6 +275,6 @@ export class Games{
  // what the browsers are told: times as what is left of them, since no two clocks agree
  view(now){
   const g=this.g;if(!g)return null;const {n,kind,level,by,hall,phase,lit,said,pigs,way,ring,tally,pic,den,safe,soon,sunk,rate}=g
-  return {...(g.shots?{shots:g.shots.map(q=>({n:q.n,by:q.by,way:q.way,...(q.calm?{calm:true}:{}),ago:now-q.when})),wind:g.wind}:{}),...(g.beast?{beast:seen(g.beast,now)}:{}),n,kind,level,place:g.place,eyes:g.eyes,by,hall,phase,lit,said,pigs,ring,tally,fold:g.fold,...(pic?{pic:{n:pic.n,at:pic.at}}:{}),den,safe,soon,rate,...(sunk?{age:Math.max(0,now-g.from),sunk:Object.fromEntries(Object.entries(sunk).map(([a,at_])=>[a,Math.round((now-at_)/10)/100]))}:{}),...(way?{way}:{}),left:Math.max(0,g.until-now),hold:Math.max(0,(g.hold||0)-now),players:Object.fromEntries(Object.entries(g.players).map(([id,p])=>[id,{name:p.name,role:p.role,score:way?p.score:Math.round(p.score),...(way?{gate:p.gate}:{}),...(way||g.kind=='lava'?{back:p.back}:{}),...(g.kind=='lava'?{lives:p.lives}:{})}]))}
+  return {...(g.shots?{shots:g.shots.map(q=>({n:q.n,by:q.by,way:q.way,...(q.calm?{calm:true}:{}),ago:now-q.when})),wind:g.wind}:{}),...(g.beast?{beast:seen(g.beast,now)}:{}),...(g.marks?{marks:g.marks,clock:now-g.from}:{}),n,kind,level,place:g.place,eyes:g.eyes,by,hall,phase,lit,said,pigs,ring,tally,fold:g.fold,...(pic?{pic:{n:pic.n,at:pic.at}}:{}),den,safe,soon,rate,...(sunk?{age:Math.max(0,now-g.from),sunk:Object.fromEntries(Object.entries(sunk).map(([a,at_])=>[a,Math.round((now-at_)/10)/100]))}:{}),...(way?{way}:{}),left:Math.max(0,g.until-now),hold:Math.max(0,(g.hold||0)-now),players:Object.fromEntries(Object.entries(g.players).map(([id,p])=>[id,{name:p.name,role:p.role,score:way?p.score:Math.round(p.score),...(way?{gate:p.gate}:{}),...(way||g.kind=='lava'||g.marks?{back:p.back}:{}),...(g.kind=='lava'?{lives:p.lives}:{})}]))}
  }
 }
