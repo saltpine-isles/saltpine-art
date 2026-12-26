@@ -583,17 +583,18 @@ function mountains(s){
  }
 }
 // the modelled board's mountains: this block of the turned world as one of the real one, and its picture
-function summit3(s,x,y,w,h){
+function summit3(s,x,y,w,h,ask=true){
  if(!model_())return undefined
- const real=s.src||s,q=s.q||0,[a,b]=unspin(q,x,y),[d,e]=unspin(q,x+w-1,y+h-1);return summit(real,[Math.min(a,d),Math.min(b,e),Math.abs(a-d)+1,Math.abs(b-e)+1],q)
+ const real=s.src||s,q=s.q||0,[a,b]=unspin(q,x,y),[d,e]=unspin(q,x+w-1,y+h-1);return summit(real,[Math.min(a,d),Math.min(b,e),Math.abs(a-d)+1,Math.abs(b-e)+1],q,ask)
 }
 // which of them are painted, for the pieces of the far view
 const peakIds=new WeakMap();let peakN=0
 const idOf=top=>top?peakIds.get(top)||(peakIds.set(top,++peakN),peakN):0
 function rise3(s,look){
  if(!model_())return
- for(const [a,r] of runs){const n=idOf(summit3(s,...xy(a),r.w,r.h));for(const i of r.tiles)look[i]+=n}
- const {D}=prep_;for(let i=0;i<N;i++)if((s.t[i]=='*'||s.t[i]=='^'&&!inRun.has(i))&&D.occ[i]<0&&!s.roads[i])look[i]+=idOf(summit3(s,...xy(i),1,1))
+ const all=N<=160*160 // on a larger map mountains are painted as they come into sight, not the whole world's at once
+ for(const [a,r] of runs){const n=idOf(summit3(s,...xy(a),r.w,r.h,all));for(const i of r.tiles)look[i]+=n}
+ const D=derive(s) /* not prep_: a page opened on the Flat board has none here */;for(let i=0;i<N;i++)if((s.t[i]=='*'||s.t[i]=='^'&&!inRun.has(i))&&D.occ[i]<0&&!s.roads[i])look[i]+=idOf(summit3(s,...xy(i),1,1,all))
 }
 // how many pictures there are besides those of models, which the pieces know by name
 let stillN=0,artN=-1,stillAt=-1,frames=0
@@ -674,9 +675,9 @@ function road(i,s,also){
 // A pasture's fence, a piece to each side of a tile: 0 and 1 the far sides, 2 and 3 the near ones. It lies with the
 // ground, but a far piece with a house, a wood or rock right behind it is a thing of its own (stillObjects): it rises
 // over whatever stands there, a painted yard above all, and that is drawn after the ground.
-const HEDGE=[-W,-1,1,W]
-const fenced=(i,k)=>{const j=i+HEDGE[k],a=prep_.herd.get(i),o=prep_.D.occ[j];return prep_.herd.get(j)!==a&&!(o>=0&&o===a)}
-const stands=(i,k)=>k<2&&(prep_.D.occ[i+HEDGE[k]]>=0||'T^*'.includes(prep_.s.t[i+HEDGE[k]]))
+const hedge=k=>[-W,-1,1,W][k]
+const fenced=(i,k)=>{const j=i+hedge(k),a=prep_.herd.get(i),o=prep_.D.occ[j];return prep_.herd.get(j)!==a&&!(o>=0&&o===a)}
+const stands=(i,k)=>k<2&&(prep_.D.occ[i+hedge(k)]>=0||'T^*'.includes(prep_.s.t[i+hedge(k)]))
 function fence(k){
  if(simple_())return pix(pixel('px-fence',k))
  const [ax,ay,bx,by]=[[0,-20,40,0],[-40,0,0,-20],[40,0,0,20],[0,20,-40,0]][k].map(v=>v*.93),way=(bx-ax)*(by-ay)>0?0:1

@@ -27,7 +27,7 @@ import {Scene,FAR} from './scene3d.mjs'
 import * as F from '../models/folk3d.mjs'
 import {person,armed,launcher,rocket,target,POSES,nameOf,plain,worn,clean as cleanPerson} from '../models/people.mjs'
 import {model as modelFor,stand} from '../models/models.mjs'
-const $=id=>document.getElementById(id),{W,H,xy,at,size,buildings,goods,tiers}=R
+const $=id=>document.getElementById(id),{xy,at,size,buildings,goods,tiers}=R;let W=R.W,H=R.H
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 const lerp=(a,b,t)=>a+(b-a)*t,turnTo=(a,b,t)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*Math.min(1,t)}
 
@@ -40,8 +40,8 @@ let stream,base=null,expect=-1,shelfAt=null,peopleAt=null
 function connect(){stream?.close();base=null;stream=listen('events?walk='+self_);stream.onmessage=receive;stream.addEventListener('walk',meet);stream.onopen=()=>told={}}
 function receive(e){
  const m=JSON.parse(e.data)
- if(m.full){base=m.full;base.t=[...base.t]}else if(!base||m.seq!==expect)return connect();else base=patch(base,m.ops)
- expect=m.seq+1;const a=structuredClone(base);a.t=a.t.join('');a.seen=Array.from(a.t,c=>c!='?')
+ if(m.full){if(s&&s.side!==m.full.side)return location.reload();R.fit(m.full);W=R.W;H=R.H;base=m.full;base.t=[...base.t]}else if(!base||m.seq!==expect)return connect();else base=patch(base,m.ops)
+ expect=m.seq+1;const {t,isle,...rest}=base,a=structuredClone(rest);a.isle=isle.slice();a.t=t.join('');a.seen=t.map(c=>c!='?')
  const other=!s||s.id!==a.id,old=s;s=a;R.christen(s);if(!other&&here&&!document.hidden&&!away)for(const [n,o] of changes(old,s,me,i=>{const [x,y]=xy(i);return heard(x+.5,y+.5,16)}))play(n,o)
  if(other){whose();if(town)here=false}
  if(s.designs!=shelfAt){shelfAt=s.designs;ask('designs').then(r=>r.json()).then(l=>{shelf.clear();for(const h of l)try{shelf.set(h.id,{...h,design:clean(h.design)})}catch{}stand(s.looks,shelf)}).catch(()=>shelfAt=null)}

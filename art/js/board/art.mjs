@@ -280,14 +280,19 @@ export function little(id,v,k){
 }
 // The mountain on a block of the real world, seen from side q. Undefined: no such pictures here, use the painted rock.
 const summits=new Map()
-export function summit(s,rect,q){
+// ask false: only the picture there is, without having it painted.
+export function summit(s,rect,q,ask=true){
  if(!level||quality.style!='model')return undefined
  if(!Peaks){if(Peaks===null){Peaks=0;import('./peaks.mjs').then(m=>{Peaks=m;coming.peaks++}).catch(e=>{console.warn('Peaks:',e);level=false;coming.peaks++})}return null}
- const key=rect.join()+'#'+q,sig=Peaks.sign(s,rect);let e=summits.get(key);if(!e)summits.set(key,e={sig:null,want:null,art:null})
- if(e.sig!==sig&&e.want!==sig){e.want=sig
+ const key=rect.join()+'#'+q,sig=Peaks.sign(s,rect);let e=summits.get(key)
+ if(!e){
+  if(!ask)return null
+  summits.set(key,e={sig:null,want:null,art:null})
+  // turned views are kept a while; a big world does not need them all, nor everything ever passed over
+  if(summits.size>900&&summits.size%100==0){for(const [k] of [...summits].slice(0,300))if(!k.endsWith('#'+q))summits.delete(k);if(summits.size>2500)for(const k of [...summits.keys()].slice(0,300))summits.delete(k)}
+ }
+ if(ask&&e.sig!==sig&&e.want!==sig){e.want=sig
   extras.delete('peak '+key);later('peak '+key,(S,b)=>Peaks.peak(b,s,rect,q,2),a=>{coming.peaks++;if(a){e.art=a;e.sig=sig}else level=false})}
- // turned views are kept a while; a big world does not need them all
- if(summits.size>900)for(const [k,o] of [...summits].slice(0,300))if(!k.endsWith('#'+q))summits.delete(k)
  return e.art
 }
 export const memory=()=>{const l=[['buildings',Object.entries(art).filter(([k])=>/^(model|design)-/.test(k)).flatMap(([,a])=>Object.values(a.views||{}))],['pictures',Object.entries(art).filter(([k])=>!/^(model|design)-/.test(k)).map(([,a])=>a)],['people',[...figures.values()]],['mountains',[...summits.values()].map(e=>e.art)]];return Object.fromEntries(l.map(([n,a])=>{const seen=new Set();let b=0;for(const s of a)if(s?.img&&!seen.has(s.img)){seen.add(s.img);b+=s.img.width*s.img.height*4}return [n,{n:seen.size,mb:+(b/2**20).toFixed(1)}]}))}

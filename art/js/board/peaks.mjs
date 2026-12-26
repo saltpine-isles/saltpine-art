@@ -13,12 +13,13 @@ const PIXELS=TW/Math.SQRT2,swap=(s,a,b)=>{if(!s.includes(a))throw Error('The lan
 const crisp=swap(swap(LFS,'vec3 n=normalize(N);','vec3 n=normalize(N),fl=normalize(cross(dFdx(P),dFdy(P)));if(fl.z<0.)fl=-fl;n=normalize(mix(n,fl,.2*smoothstep(.1,.4,P.z)));'),'float l=dot(r,vec3(.33));','vec3 r2=tx(5,q.yz*2.3+.4)*g.x+tx(5,q.xz*2.3+.4)*g.y+tx(5,q.xy*2.3+.4)*g.z;float l=dot(r,vec3(.33))+1.1*(dot(r2,vec3(.33))-.45);')
 const paint=swap(swap(crisp,'uniform float K[8];','uniform float K[8];uniform vec2 turn;'),'o=vec4(haze(lit(c,dot(n,sun)),P),1.);','vec3 q=vec3(n.x*turn.x-n.y*turn.y,n.x*turn.y+n.y*turn.x,n.z);float A=smoothstep(.015,.13,P.z+(fine-.5)*.09);if(A<.02)discard;c=lit(c,dot(q,sun));c=clamp(mix(c,(c-.45)*1.35+.40,smoothstep(.1,.5,P.z)),0.,1.);o=vec4(c*A,A);')
 let world=null,ground=null
-const landOf=s=>{const D=derive(s);if(world!==D){world=D;ground={...lie(s),occ:D.occ,s,I:null}}return ground}
+const landOf=s=>{const D=derive(s);if(world!==D){const G=lie(s),old=ground;world=D;ground={...G,occ:D.occ,s,I:null,signs:old&&old.s.t===s.t&&old.rock.length==G.rock.length&&old.rock.every((v,i)=>v===G.rock[i])?old.signs:new Map()}}return ground}
 // what a block of the real world looks like depends on the rock around it, and on whose island it is
 const ROOM=5
-export function sign(s,[x,y,w,h]){
- const {rock}=landOf(s);let k=7;for(let b=y-ROOM;b<y+h+ROOM;b++)for(let a=x-ROOM;a<x+w+ROOM;a++)k=Math.imul(k,31)+(a<0||b<0||a>=W||b>=H?0:rock[b*W+a]*(s.t[b*W+a]=='*'?3:1))|0
- return k
+export function sign(s,[x,y,w,h]){ // asked for every mountain in every frame, so remembered until some ground changes
+ const {rock,signs}=landOf(s),id=x+','+y+','+w+','+h;let k=signs.get(id);if(k!==undefined)return k
+ k=7;for(let b=y-ROOM;b<y+h+ROOM;b++)for(let a=x-ROOM;a<x+w+ROOM;a++)k=Math.imul(k,31)+(a<0||b<0||a>=W||b>=H?0:rock[b*W+a]*(s.t[b*W+a]=='*'?3:1))|0
+ signs.set(id,k);return k
 }
 // block: [x, y, w, h] in real tiles; q: the side the board is seen from. A sprite like stage.mjs's painted()
 export function peak(stage,s,[x0,y0,w,h],q,fine){

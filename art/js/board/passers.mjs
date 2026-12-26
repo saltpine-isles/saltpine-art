@@ -87,13 +87,13 @@ export function cart(c,head,moving,z,phase=0){
 
 // cloud shadows: a few large soft blots drifting with the wind over the whole board, fixed to the
 // world (they slide when the view pans) and faint enough to read as weather, not as fog
-const CLOUDS=Array.from({length:7},(_,k)=>{const R=rng(k*91+5);return {x:R()*W,y:R()*H,r:4+R()*5,e:.45+R()*.3,a:.07+R()*.05,lobes:Array.from({length:4},()=>[R()*2-1,R()*2-1,.5+R()*.5])}})
+const CLOUDS=Array.from({length:7},(_,k)=>{const R=rng(k*91+5);return {x:R(),y:R(),r:4+R()*5,e:.45+R()*.3,a:.07+R()*.05,lobes:Array.from({length:4},()=>[R()*2-1,R()*2-1,.5+R()*.5])}})
 export function clouds(c,pos,z,u,t,w,h){
  const drift=t*.12,span=W+24
  c.save()
  for(const cl of CLOUDS){
  // drift toward lower x and higher y (a sea wind from the north-east), wrapping around the map
- const cx=((cl.x-drift+span*8)%span)-12,cy=((cl.y+drift*.55)%(H+24))-12
+ const cx=((cl.x*W-drift+span*8)%span)-12,cy=((cl.y*H+drift*.55)%(H+24))-12
  for(const [ox,oy,s] of cl.lobes){
  const [x,y]=pos(cx+ox*cl.r*.6,cy+oy*cl.r*.6),r=cl.r*s*z*u
  if(x<-r*2||x>w+r*2||y<-r||y>h+r)continue

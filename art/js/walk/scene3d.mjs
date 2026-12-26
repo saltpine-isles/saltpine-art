@@ -43,7 +43,7 @@ void main(){vec2 a=clamp(dFdx(U)*.3,-1.,1.),b=clamp(dFdy(U)*.3,-1.,1.);vec4 c=ta
 export const LVS=common+`layout(location=0) in vec3 p;layout(location=1) in vec3 n;uniform mat4 cam;out vec3 P,N;void main(){P=p;N=n;gl_Position=cam*vec4(p,1.);}`
 export const LFS=common+`in vec3 P,N;uniform usampler2D info;uniform sampler2DArray skin;uniform float K[8];out vec4 o;
 vec3 tx(int k,vec2 v){return texture(skin,vec3(v,K[k])).rgb;}
-uint at(vec2 t){ivec2 i=ivec2(floor(t));if(i.x<0||i.y<0||i.x>=${W}||i.y>=${H})return 0u;return texelFetch(info,i,0).r;}
+uint at(vec2 t){ivec2 i=ivec2(floor(t));ivec2 z=textureSize(info,0);if(i.x<0||i.y<0||i.x>=z.x||i.y>=z.y)return 0u;return texelFetch(info,i,0).r;}
 uint grade(uint t){return (t&7681u)>0u?1u+((t>>13u)&3u):0u;}
 // how surely grade g covers this point of a tile of grade own (paving.mjs, cover: the same on the board)
 float cover(uint g,uint own,uint go,vec2 v,vec2 f){if(own>=g)return 1.;float c=0.,R=g>2u?.6:.7;vec2 q=clamp((.45-abs(f))/.15,0.,1.);
