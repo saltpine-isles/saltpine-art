@@ -77,7 +77,7 @@ function read(s,W,H){
  seen=s.t
  const now=new Uint8Array(W*H);for(let i=0;i<W*H;i++){const g=s.t[i];now[i]=g=='?'?DARK:g=='~'?SEA:LAND}
  if(!mask||MW!=W||MH!=H){mask=now;MW=W;MH=H;squares=new Map();version++;return}
- const stale=new Set(),box=v=>Math.max(0,Math.floor(v/Q))
+ const stale=new Set(),box=v=>Math.floor(v/Q) // -1 too: the rim is painted a tile beyond the map
  for(let i=0;i<now.length;i++)if(now[i]!=mask[i]){
  const x=i%W,y=(i/W)|0
  for(let b=box(y-REACH);b<=box(y+REACH);b++)for(let a=box(x-REACH);a<=box(x+REACH);a++)stale.add(a+','+b)
