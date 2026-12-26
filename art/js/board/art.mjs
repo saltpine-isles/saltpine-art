@@ -8,6 +8,7 @@ import {bases,turning,sailsAt} from '../models/bases.mjs'
 import {catalog,themes} from './sprites.mjs'
 import {ask,asset} from '../../../js/host/link.mjs'
 import {packs} from '../../../js/config.mjs'
+import {originOf} from '../../../js/world/rules.mjs'
 export {themes}
 
 // The UI reads goods PNGs directly by path. Their names can overlap map sprites (ore).
@@ -280,10 +281,21 @@ export function little(id,v,k){
 }
 // The mountain on a block of the real world, seen from side q. Undefined: no such pictures here, use the painted rock.
 const summits=new Map()
+// When the sea grows, everything may move on its board (rules.mjs, shift): the pictures go along, and what still waits to
+// be painted is asked for again at its new place.
+let boardAt=null
+function follow(s){
+ const [x,y]=originOf(s),now={id:s.id,x,y},was=boardAt;boardAt=now
+ if(!was||was.id===now.id&&was.x===x&&was.y===y)return
+ for(const k of [...extras.keys()])if(k.startsWith('peak '))extras.delete(k)
+ const old=[...summits];summits.clear();if(was.id!==now.id)return
+ for(const [k,e] of old)if(e.art){const [r,q]=k.split('#'),[a,b,w,h]=r.split(',').map(Number);e.want=null;summits.set([a+x-was.x,b+y-was.y,w,h].join()+'#'+q,e)}
+}
 // ask false: only the picture there is, without having it painted.
 export function summit(s,rect,q,ask=true){
  if(!level||quality.style!='model')return undefined
  if(!Peaks){if(Peaks===null){Peaks=0;import('./peaks.mjs').then(m=>{Peaks=m;coming.peaks++}).catch(e=>{console.warn('Peaks:',e);level=false;coming.peaks++})}return null}
+ follow(s)
  const key=rect.join()+'#'+q,sig=Peaks.sign(s,rect);let e=summits.get(key)
  if(!e){
   if(!ask)return null

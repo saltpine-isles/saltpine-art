@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict'
 import {Host,launder} from '../site/js/host/host.mjs'
 import {Store} from '../site/js/host/store.mjs'
-import {patch} from '../site/js/world/sync.mjs'
+import {patch,unruns} from '../site/js/world/sync.mjs'
 import {blank} from '../site/art/js/models/designs.mjs'
 import {plain} from '../site/art/js/models/people.mjs'
 import {kit} from '../site/art/js/kit.mjs'
 import {serverAt} from '../site/js/host/link.mjs'
 const kept=new Map(),keep=(n,e)=>e?kept.set(n,e):kept.delete(n),quiet={log(){},kit}
 const post=(h,path,o)=>h.ask({method:'POST',path,body:JSON.stringify(o)}),read=(h,path)=>{const r=h.ask({path});assert.equal(r.status,200,path+': '+r.body);return JSON.parse(r.body)}
-const watcher=(from='a')=>({from,l:[],base:null,seq:-1,say(e,t){if(e)return this.l.push([e,JSON.parse(t)]);const m=JSON.parse(t);if(m.full){this.base=m.full;this.base.t=[...this.base.t]}else{assert.equal(m.seq,this.seq,'a message went missing');this.base=patch(this.base,m.ops)}this.seq=m.seq+1}})
+const watcher=(from='a')=>({from,l:[],base:null,seq:-1,say(e,t){if(e)return this.l.push([e,JSON.parse(t)]);const m=JSON.parse(t);if(m.full){this.base=m.full;this.base.t=unruns(this.base.t);this.base.isle=unruns(this.base.isle)}else{assert.equal(m.seq,this.seq,'a message went missing');this.base=patch(this.base,m.ops)}this.seq=m.seq+1}})
 
 const h=new Host(new Store([],keep),quiet),w=watcher()
 h.step();assert.equal(h.s.tick,0,'the clock stands still while nobody watches')

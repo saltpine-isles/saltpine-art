@@ -2,7 +2,7 @@
 // The island seen from the side: ground, coast, woods, mountains, buildings, ships and people, in every style but the two
 // charts. It enters itself in view.mjs, which keeps the camera, the marks and the labels.
 // Pictures from art.mjs replace what is drawn here by hand when they exist.
-import {at as at_,gradeAt,driven,grove as groveAt,treeAt,W,H,N,xy,near,side,buildings,size,derive,GROW} from '../../../js/world/rules.mjs'
+import {at as at_,originOf,gradeAt,driven,grove as groveAt,treeAt,W,H,N,xy,near,side,buildings,size,derive,GROW} from '../../../js/world/rules.mjs'
 import {art,byId,modelled,wantStyle,coming,quality,figure,rehearse,summit,mill,awaited,sharper,little} from './art.mjs'
 import {SAILS} from '../models/bases.mjs'
 import {modelOf as modelIn,sideOf as sideIn,turnOf,moreOf,peopleOf,armsOf,landings} from '../../../js/world/town.mjs'
@@ -1267,7 +1267,7 @@ function islands(E){
  const F={behind,pos,z,t,visible,col,turn,v,sea:()=>T.draw(c,s.src||s,W,H,v,z,u,w,h,turn)}
  const bx=(v.x-v.y)*U,by=(v.x+v.y)*U/2,px=w/2/z,py=h/2/z
  stats.mode=far?'far':'near'
- const which=quality.style+(s.src||s).id;if(piecesOf!=which){piecesOf=which;pieces.clear();sigsOf=null} // another world or another style
+ const which=quality.style+(s.src||s).id+[W,...originOf(s)];if(piecesOf!=which){piecesOf=which;wakes.trails.clear();pieces.clear();sigsOf=null} // another world, another style, or the sea grew and everything moved on its board
  const list=far?[]:tilesIn(bx-px-120,by-py-60,bx+px+120,by+py+240).filter(i=>inPicture(s,i)).map(i=>{const [x,y]=posI(i);return {x,y,g:s.t[i],i}})
  if(far)pasteWorld(s,F,w,h,d,o.held)
  else{

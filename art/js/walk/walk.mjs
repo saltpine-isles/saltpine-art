@@ -5,7 +5,7 @@
 // Others out walking at the same time are seen, and see you (crowd.mjs).
 //   town.mjs  what is solid and how high the land lies · scene3d.mjs  the drawing · people.mjs  people · folk3d.mjs  props
 import * as R from '../../../js/world/rules.mjs'
-import {patch} from '../../../js/world/sync.mjs'
+import {patch,unruns} from '../../../js/world/sync.mjs'
 import {Life} from '../../../js/board/life.mjs'
 import {Solid,loadSkins} from '../models/stage.mjs'
 import {ask,listen,asset} from '../../../js/host/link.mjs'
@@ -38,9 +38,11 @@ const life=new Life(),shelf=new Map(),persons=new Map(),spots=new Map(),sail=new
 // --- the world as the server tells it (as in ui.mjs: a full snapshot, then what changed) -----------------------
 let stream,base=null,expect=-1,shelfAt=null,peopleAt=null
 function connect(){stream?.close();base=null;stream=listen('events?walk='+self_);stream.onmessage=receive;stream.addEventListener('walk',meet);stream.onopen=()=>told={}}
+// The sea grew and everything has moved on its board: the page builds the town again and sets one down on the same spot
+const seaAt=w=>[R.seaOf(w).m,...R.originOf(w)].join()
 function receive(e){
  const m=JSON.parse(e.data)
- if(m.full){if(s&&s.side!==m.full.side)return location.reload();R.fit(m.full);W=R.W;H=R.H;base=m.full;base.t=[...base.t]}else if(!base||m.seq!==expect)return connect();else base=patch(base,m.ops)
+ if(m.full){if(s&&seaAt(s)!=seaAt(m.full))return location.reload();R.fit(m.full);W=R.W;H=R.H;base=m.full;base.t=unruns(base.t);base.isle=unruns(base.isle)}else if(!base||m.seq!==expect)return connect();else base=patch(base,m.ops)
  expect=m.seq+1;const {t,isle,...rest}=base,a=structuredClone(rest);a.isle=isle.slice();a.t=t.join('');a.seen=t.map(c=>c!='?')
  const other=!s||s.id!==a.id,old=s;s=a;R.christen(s);if(!other&&here&&!document.hidden&&!away)for(const [n,o] of changes(old,s,me,i=>{const [x,y]=xy(i);return heard(x+.5,y+.5,16)}))play(n,o)
  if(other){whose();if(town)here=false}
@@ -55,12 +57,12 @@ function settle(){
  life.sync(s);if(!here&&!sailIn())drop()
 }
 // where one stood when the walk was left, for the next time in this tab
-function mark(){if(s&&here&&town&&!(trip&&!trip.done)&&!plays()&&!you.swim&&!you.air)try{sessionStorage.setItem('saltpine.stood',JSON.stringify({id:s.id,me,x:you.x,y:you.y,z:you.z,yaw:cam.yaw}))}catch{}}
+function mark(){if(s&&here&&town&&!(trip&&!trip.done)&&!plays()&&!you.swim&&!you.air)try{sessionStorage.setItem('saltpine.stood',JSON.stringify({id:s.id,me,x:you.x-R.originOf(s)[0],y:you.y-R.originOf(s)[1],z:you.z,yaw:cam.yaw}))}catch{}}
 addEventListener('pagehide',mark)
 // where to begin: the tile in the address, else where one stood, else the player's own hall, or an own town, else any town, else any land
 function drop(i=null){
  const h=here?null:location.hash.match(/^#(\d+),(\d+)/),l=towns(s,me)
- if(i==null&&!h&&!here)try{const o=JSON.parse(sessionStorage.getItem('saltpine.stood'));if(o?.id==s.id&&o.me==me&&at(Math.floor(o.x),Math.floor(o.y))>=0&&!town.solid(o.x,o.y,o.z+.03,o.z+TALL)){Object.assign(you,{x:o.x,y:o.y,vz:0,air:false,face:o.yaw});you.z=you.show=town.floor(o.x,o.y,o.z+.05);cam.yaw=o.yaw;here=true;$('curtain').classList.remove('up');curtain=true;return}}catch{}
+ if(i==null&&!h&&!here)try{const o=JSON.parse(sessionStorage.getItem('saltpine.stood'));if(o){o.x+=R.originOf(s)[0];o.y+=R.originOf(s)[1]};if(o?.id==s.id&&o.me==me&&at(Math.floor(o.x),Math.floor(o.y))>=0&&!town.solid(o.x,o.y,o.z+.03,o.z+TALL)){Object.assign(you,{x:o.x,y:o.y,vz:0,air:false,face:o.yaw});you.z=you.show=town.floor(o.x,o.y,o.z+.05);cam.yaw=o.yaw;here=true;$('curtain').classList.remove('up');curtain=true;return}}catch{}
  const hall=Object.keys(s.b).find(a=>s.b[a].n=='hall'&&s.isles[s.isle[a]]?.owner===me)
  i??=h?at(+h[1],+h[2]):hall!=null?+hall:l[0]?.i??[...s.t].findIndex(t=>t=='.');if(i<0)i=0
  const [x,y]=xy(start(s,i));Object.assign(you,{x:x+.5,y:y+.5,vz:0,air:false});you.z=you.show=town.floor(you.x,you.y,.5)
