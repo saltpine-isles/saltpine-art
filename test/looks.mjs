@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 · Copyright 2026 Mechanacor3 (https://github.com/saltpine-isles)
 // The looks: models, pictures, the walk, the games on it, the workshop. Run by test/run.mjs, which puts the art part
 // into the engine first.
-import {unlocked,standing,spirits,cultures,join,fresh,advance,act,canBuild,derive,side,xy,W,H,N,buildings,size,levels,quality,migrate,goods,trades,callings,settleIn,newLook} from '../site/js/world/rules.mjs'
+import {unlocked,standing,spirits,cultures,join,advance,act,canBuild,derive,side,xy,W,H,N,buildings,size,levels,quality,migrate,goods,trades,callings,settleIn,newLook} from '../site/js/world/rules.mjs'
+import {fresh} from './testworld.mjs' // always the same chart; worlds that people start are drawn: `drawn`
 import {pics,frame} from '../site/art/js/board/pixelset.mjs'
 import {themes} from '../site/art/js/board/art.mjs'
 import {Model,table,ink} from '../site/art/js/models/pixel.mjs'
@@ -24,7 +25,7 @@ import fs from 'node:fs'
 const shelf=(store,name,clock,o)=>shelf_(store,name,clock,{clean,...o})
 let s=fresh(),me
 const A=c=>act(s,{who:me,...c})
-const SEED=+process.env.SEED||1,only=process.env.ONLY
+const SEED=1,only=process.env.ONLY
 const site=(n,k=PINE,ok=()=>true)=>[...Array(N).keys()].find(i=>s.isle[i]===k&&!canBuild(s,me,n,i).err&&ok(i))
 // --- those out walking see each other: told of comings, goings and steps, and of nothing when nothing happens
 {

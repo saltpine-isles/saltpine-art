@@ -18,6 +18,7 @@ const [engine,...which]=process.argv.slice(2),root=path.resolve(import.meta.dirn
 const tree=fs.mkdtempSync(path.join(os.tmpdir(),'saltpine-art-'));process.on('exit',()=>fs.rmSync(tree,{recursive:true,force:true}))
 execFileSync(process.execPath,[path.join(engine,'tools/join.mjs'),tree+'/site',root],{stdio:'inherit'})
 for(const d of ['test','tools'])fs.cpSync(path.join(root,d),path.join(tree,d),{recursive:true})
+for(const f of ['testworld.mjs','testworld.json'])fs.cpSync(path.join(engine,'test',f),path.join(tree,'test',f)) // the world the tests play
 let bad=0
 for(const t of which.length?which:['test/looks.mjs','test/host.mjs']){const r=spawnSync(process.execPath,[t],{cwd:tree,stdio:'inherit'});if(r.status){bad++;console.log(t+' failed')}}
 if(bad)process.exit(1);console.log('The art part ok')
