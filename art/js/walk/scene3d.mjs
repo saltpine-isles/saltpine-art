@@ -41,9 +41,11 @@ void main(){vec2 a=clamp(dFdx(U)*.3,-1.,1.),b=clamp(dFdy(U)*.3,-1.,1.);vec4 c=ta
  o=vec4(haze(col,P)*A,A);}`
 // the land: grass, paths, tilled earth, beaches and rock, chosen point by point
 export const LVS=common+`layout(location=0) in vec3 p;layout(location=1) in vec3 n;uniform mat4 cam;out vec3 P,N;void main(){P=p;N=n;gl_Position=cam*vec4(p,1.);}`
-export const LFS=common+`in vec3 P,N;uniform usampler2D info;uniform sampler2DArray skin;uniform float K[8];out vec4 o;
+// home: the board's tile where home begins. All patterns go by the place counted from there, so that a board that shifts
+// changes nothing; only a tile's bits and the haze go by the place on the board
+export const LFS=common+`in vec3 P,N;uniform vec2 home;uniform usampler2D info;uniform sampler2DArray skin;uniform float K[8];out vec4 o;
 vec3 tx(int k,vec2 v){return texture(skin,vec3(v,K[k])).rgb;}
-uint at(vec2 t){ivec2 i=ivec2(floor(t));ivec2 z=textureSize(info,0);if(i.x<0||i.y<0||i.x>=z.x||i.y>=z.y)return 0u;return texelFetch(info,i,0).r;}
+uint at(vec2 t){ivec2 i=ivec2(floor(t+home));ivec2 z=textureSize(info,0);if(i.x<0||i.y<0||i.x>=z.x||i.y>=z.y)return 0u;return texelFetch(info,i,0).r;}
 uint grade(uint t){return (t&7681u)>0u?1u+((t>>13u)&3u):0u;}
 // how surely grade g covers this point of a tile of grade own (paving.mjs, cover: the same on the board)
 float cover(uint g,uint own,uint go,vec2 v,vec2 f){if(own>=g)return 1.;float c=0.,R=g>2u?.6:.7;vec2 q=clamp((.45-abs(f))/.15,0.,1.);
@@ -51,9 +53,9 @@ float cover(uint g,uint own,uint go,vec2 v,vec2 f){if(own>=g)return 1.;float c=0
  if((go&4u)>0u&&grade(at(v+vec2(0.,1.)))>=g)c=max(c,q.x*(1.-(.5-f.y)/R));if((go&8u)>0u&&grade(at(v+vec2(-1.,0.)))>=g)c=max(c,q.y*(1.-(.5+f.x)/R));
  return c<1.?c+(wave(v*5.+float(g)*7.)-.5)*.9*min(1.,(1.-c)*3.)*step(.001,c):1.;}
 float seg(vec2 f,vec2 a,vec2 b){vec2 d=b-a;return length(f-a-d*clamp(dot(f-a,d)/max(dot(d,d),1e-5),0.,1.));}
-void main(){vec2 v=P.xy,f=fract(v)-.5;uint t=at(v);vec3 n=normalize(N);
+void main(){vec3 B=vec3(P.xy-home,P.z);vec2 v=B.xy,f=fract(v)-.5;uint t=at(v);vec3 n=normalize(N);
  float big=wave(v*.35),mid=wave(v*1.7+4.),fine=wave(v*9.);
- vec3 w3=pow(abs(n),vec3(6.));w3/=w3.x+w3.y+w3.z;vec3 g0=tx(0,v*2.1)*w3.z+tx(0,P.yz*2.1)*w3.x+tx(0,P.xz*2.1)*w3.y;
+ vec3 w3=pow(abs(n),vec3(6.));w3/=w3.x+w3.y+w3.z;vec3 g0=tx(0,v*2.1)*w3.z+tx(0,B.yz*2.1)*w3.x+tx(0,B.xz*2.1)*w3.y;
  vec3 c=mix(g0,tx(0,v.yx*.53+.3),.4);c=mix(c,tx(1,v*1.9),smoothstep(.55,.8,mid*.6+big*.4)*.6);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.80)*mix(vec3(1.22,1.12,.92),vec3(1.10,1.14,.98),big);
  if((t&8u)>0u){float e=.5-max(abs(f.x),abs(f.y));c=mix(c,c*vec3(.72,.78,.66),.8*smoothstep(-.1,.3,e+mid*.2));}
  if((t&4u)>0u)c=mix(c,vec3(.62,.72,.30)*(.55+.9*dot(tx(0,v*1.6),vec3(.33))),.45);
@@ -71,7 +73,7 @@ void main(){vec2 v=P.xy,f=fract(v)-.5;uint t=at(v);vec3 n=normalize(N);
   c=mix(c,r,smoothstep(w+.025,w-.03,d));}
  float sand=smoothstep(-.004,-.03,P.z+(fine-.5)*.012);if((t&32u)>0u)sand*=.6;vec3 sa=tx(4,v*1.3)*mix(1.,.72,smoothstep(${(WATER+.025).toFixed(3)},${(WATER-.004).toFixed(3)},P.z));sa=mix(sa,vec3(.30,.55,.52),smoothstep(-.1,-.28,P.z));c=mix(c,sa,sand);
  float rock=smoothstep(.05,.2,P.z+(mid-.5)*.16);
- if(rock>0.){vec3 g=pow(abs(n),vec3(4.));g/=g.x+g.y+g.z;vec3 q=P*vec3(1.6,1.6,1.9);vec3 r=tx(5,q.yz)*g.x+tx(5,q.xz)*g.y+tx(5,q.xy)*g.z;float l=dot(r,vec3(.33));
+ if(rock>0.){vec3 g=pow(abs(n),vec3(4.));g/=g.x+g.y+g.z;vec3 q=B*vec3(1.6,1.6,1.9);vec3 r=tx(5,q.yz)*g.x+tx(5,q.xz)*g.y+tx(5,q.xy)*g.z;float l=dot(r,vec3(.33));
   float s=wave(vec2(P.z*7.+mid*2.5,big*6.));vec3 b=mix(vec3(.40,.40,.45),vec3(.66,.63,.60),clamp(l*1.1+s*.35-.25,0.,1.));
   if((t&128u)>0u)b=mix(b*vec3(.55,.48,.52),vec3(.75,.32,.16),smoothstep(.72,.9,wave(v*3.)*.6+s*.5));
   if((t&64u)>0u)b=mix(b,vec3(.80,.45,.22),smoothstep(.55,.7,wave(v*4.+P.z*5.)));
@@ -200,7 +202,7 @@ export class Scene extends Stage{
  }
  // where a point of the world is on the canvas, 0 to 1 each way, and how far off; null behind the camera
  spot(x,y,z){const m=this.view3.m,w=x*m[3]+y*m[7]+z*m[11]+m[15];if(w<.05)return null;return [(x*m[0]+y*m[4]+z*m[8]+m[12])/w*.5+.5,.5-(x*m[1]+y*m[5]+z*m[9]+m[13])/w*.5,w]}
- use(q){const g=this.g,V=this.view3;g.useProgram(q.p);const u=q.u;if(u.cam)g.uniformMatrix4fv(u.cam,false,V.m);if(u.eye)g.uniform3fv(u.eye,V.eye);if(u.time)g.uniform1f(u.time,V.time);if(u.skin)g.uniform1i(u.skin,1);if(u.K)g.uniform1fv(u.K,this.K);return u}
+ use(q){const g=this.g,V=this.view3;g.useProgram(q.p);const u=q.u;if(u.cam)g.uniformMatrix4fv(u.cam,false,V.m);if(u.eye)g.uniform3fv(u.eye,V.eye);if(u.time)g.uniform1f(u.time,V.time);if(u.skin)g.uniform1i(u.skin,1);if(u.K)g.uniform1fv(u.K,this.K);if(u.home&&this.town)g.uniform2f(u.home,...originOf(this.town.s));return u}
  // builds what is still wanted for up to `ms`, the nearest first; how much is left
  work(ms){const t=performance.now();while(this.queue.length&&performance.now()-t<ms){this.queue.sort((a,b)=>b.near-a.near);const m=this.queue.pop();try{this.build(m)}catch(e){console.warn(m.key,e);m.bad=true}}return this.queue.length}
  paint(){
