@@ -39,7 +39,9 @@ assert.equal(post(new Host(new Store(),{...quiet,bring:false}),'world',{op:'brin
 for(const [typed,to] of [['gamebox.local:8742','http://gamebox.local:8742/'],['10.0.0.20:8742','http://10.0.0.20:8742/'],['gamebox','http://gamebox/'],['play.example.org','https://play.example.org/'],['https://play.example.org/walk?x','https://play.example.org/'],['8.8.8.8','https://8.8.8.8/']])assert.equal(serverAt(typed),to)
 for(const typed of ['',' ','javascript:alert(1)','javascript://x/%0aalert(1)','file:///etc','http://a@b.example','two words'])assert.throws(()=>serverAt(typed),/no address/,typed)
 { // a world goes to another Saltpine with its houses and people; who made them stays behind unless one says so
- const a=new Host(new Store(),quiet),me=JSON.parse(post(a,'act',{kind:'join',name:'Movers',village:true}).body).id,D=n=>({...blank('house-0'),name:n,by:'Maker Name'}),made=JSON.parse(post(a,'designs',{op:'new',design:D('Blue Door')}).body).id
+ // now and then a new world has no room for a village: then another
+ let a,me;for(let k=0;k<9&&!Object.values(a?.s.b||{}).some(b=>b.n=='house');k++){a=new Host(new Store(),quiet);me=JSON.parse(post(a,'act',{kind:'join',name:'Movers',village:true}).body).id}
+ const D=n=>({...blank('house-0'),name:n,by:'Maker Name'}),made=JSON.parse(post(a,'designs',{op:'new',design:D('Blue Door')}).body).id
  post(a,'designs',{op:'stand',slot:'common/house-0/0',id:made});post(a,'people',{op:'new',design:{look:plain(),name:'Old Salt',by:'Maker Name'}})
  const at=Object.keys(a.s.b).find(i=>a.s.b[i].n=='house');assert.ok(at);a.s.b[at].look=made;a.s.b[at].set=1
  const text=a.ask({path:'files/current'}).body;assert.ok(!text.includes('Maker Name'),'names stay behind');assert.ok(a.ask({path:'files/names/current'}).body.includes('Maker Name'))
