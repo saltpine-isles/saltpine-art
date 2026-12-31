@@ -212,6 +212,9 @@ const looks={
  shipyard:(o,t)=>{line('#7a5634',4,-50,-10,40,30);line('#7a5634',4,-30,-20,60,20)
  for(let k=0;k<6;k++){const x=-36+k*14,y=-12+k*7;line('#9b7048',3,x,y,x-6,y-16);line('#9b7048',3,x,y,x+10,y-12)}
  line('#5a3e24',3,-40,-30,50,15);const f=prism(.8,.8,16,'#9b7048','#5c4a3a');void f;crates(-40,10)},
+ light:(o,t)=>{
+ if(o.lit){prism(.5,.5,46,'#e8e2d2','#b8432f',{pitch:9});oval('#ffbf42aa',0,-52,14+Math.sin(t*2)*2,12);oval('#fff7aa',0,-52,5,6);return}
+ prism(.5,.5,10+24*Math.min(1,raised(o)),'#c9c2b0','#c9c2b0',{flat:true});line('#8a6a44',2,-15,5,-15,-34,15,-18)},
  beacon:(o,t)=>{
  if(o.lit){const f=prism(.9,.9,74,'#e8e2d2','#8a3b28',{pitch:14});void f;oval('#ffbf42aa',0,-84,24+Math.sin(t*2)*3,20);oval('#fff7aa',0,-84,9,10);return}
  const done=raised(o)
@@ -227,7 +230,7 @@ function lodge(i,s){
  if(treeAt(s,i)==='palm'&&(model_()||art['logger-palm']))return 'logger-palm'
  return 'logger-'+['pine','oak','birch'][groveAt(s,i)]
 }
-const baseOf=(o,i,s=S)=>o.n=='fishery'&&art['fishery-pier']?'fishery-pier':o.n=='house'?'house-'+(o.tier||0):o.n=='stonehouse'?(art['house-0-b']?'house-0-b':'house-0'):o.n=='warehouse'&&o.lv>1&&art['warehouse-'+o.lv]?'warehouse-'+o.lv:o.n=='logger'?lodge(i,s):o.n=='beacon'&&o.lit?'beacon-lit':buildings[o.n].joins?modelIn(s,i,o):painted(o.n)
+const baseOf=(o,i,s=S)=>o.n=='fishery'&&art['fishery-pier']?'fishery-pier':o.n=='house'?'house-'+(o.tier||0):o.n=='stonehouse'?(art['house-0-b']?'house-0-b':'house-0'):o.n=='warehouse'&&o.lv>1&&art['warehouse-'+o.lv]?'warehouse-'+o.lv:o.n=='logger'?lodge(i,s):(o.n=='beacon'||o.n=='light')&&o.lit?o.n+'-lit':buildings[o.n].joins?modelIn(s,i,o):painted(o.n)
 
 // the same in the modelled style, where every building has its model, and the side of it to draw
 const modelOf=(o,i,s=S)=>o.n=='logger'&&(pinned!=null||!s)?lodge(i,s):modelIn(s,i,o)

@@ -54,6 +54,8 @@ export const catalog=[
   {"id":"apiary","file":"art/buildings/apiary.png","kind":"building","size":[1,1],"fit":1,"lift":0},
   {"id":"fishery-pier","file":"art/buildings/fishery-pier.png","kind":"building","size":[2,1],"fit":1,"lift":0},
   {"id":"shipyard","file":"art/buildings/shipyard.png","kind":"building","size":[3,2],"fit":1,"lift":0},
+  {"id":"light","file":"art/buildings/light.png","kind":"building","size":[1,1],"fit":1.1,"lift":0},
+  {"id":"light-lit","file":"art/buildings/light-lit.png","kind":"building","size":[1,1],"fit":1.1,"lift":0},
   {"id":"beacon","file":"art/buildings/beacon.png","kind":"building","size":[2,2],"fit":1.1,"lift":0},
   {"id":"beacon-lit","file":"art/buildings/beacon-lit.png","kind":"building","size":[2,2],"fit":1.1,"lift":0},
   {"id":"ship","file":"art/ships/ship.png","kind":"ship","size":[1,1],"fit":1.5,"flag":[0.444,0]},

@@ -176,7 +176,7 @@ for(const f of ['js/board/ui.mjs','js/board/view.mjs','art/js/board/island.mjs',
 {
  const have=n=>assert.ok(pics[n],'no pixel picture of '+n)
  for(const n of Object.keys(buildings))if(!['road','fishery','pearler','house','stonehouse','logger'].includes(n))for(const p of buildings[n].joins?[1,5,10,15].map(k=>n+'-'+k):[n])have(p)
- for(const n of ['fishery-pier','house-0','house-0-b','house-1','house-1-b','house-2','house-2-b','logger-pine','logger-oak','logger-birch','logger-palm','beacon-lit','warehouse-2','warehouse-3','boat','boat-furled','ship','ship-furled','trader','canoe'])have(n)
+ for(const n of ['fishery-pier','house-0','house-0-b','house-1','house-1-b','house-2','house-2-b','logger-pine','logger-oak','logger-birch','logger-palm','beacon-lit','light-lit','warehouse-2','warehouse-3','boat','boat-furled','ship','ship-furled','trader','canoe'])have(n)
  for(const g of [...Object.keys(goods),'sweet','spirit',...Object.keys(spirits)])have('goods-'+g)
  for(const p of Object.values(pics))if(!p.of)for(let k=0;k<p.n;k++){
   const f=frame(p.name,k,{whole:true});let some=0;assert.deepEqual([f.w,f.h],[p.w,p.h])

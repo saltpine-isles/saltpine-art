@@ -17,7 +17,7 @@ export const passed=(q,p,c)=>{const v=p.map((n,k)=>n-q[k]),a=p.map((n,k)=>n-c[k]
 export const nearest=(fly,m,t0,sec)=>{let d=9;for(let u=0;u<sec;u+=.02){if(!flies(m,t0+u))continue;const p=fly(u),c=whereis(m,t0+u);d=Math.min(d,Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]))}return d}
 
 // --- the server's part: G is its Games ------------------------------------------------------------------------------
-const TALL=new Set(['beacon','hall','chapel','outpost']),ROOFS=2.05,LOW=.4,r2=v=>Math.round(v*100)/100 // roofs reach no higher than this; how near the ground the lowest come
+const TALL=new Set(['beacon','light','hall','chapel','outpost']),ROOFS=2.05,LOW=.4,r2=v=>Math.round(v*100)/100 // roofs reach no higher than this; how near the ground the lowest come
 // they go up while everybody is still loading, so that one can choose
 export const open=(G,now)=>{G.g.marks=[];G.turns=0;G.next=now+2e3}
 // the way of a new one near a player, clear of roofs, tall buildings and mountains
